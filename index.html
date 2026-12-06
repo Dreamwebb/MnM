@@ -78,6 +78,17 @@ h2 { font-size: 19px; }
 .strip { position: relative; height: 26px; border-radius: 6px; overflow: hidden; display: grid; grid-template-columns: 25fr 50fr 25fr; }
 .strip .n { background: var(--night-soft); }
 .strip .d { background: var(--day-soft); }
+.faes { position: relative; height: 40px; }
+.fae { position: absolute; bottom: 0; border-left: 1px solid #b98cf0; padding-left: 6px; white-space: nowrap; font: 600 13px/1 var(--font-body); color: #d8bdfc; text-shadow: 0 1px 2px #000; }
+.fae.f2 { height: 38px; } .fae.f3 { height: 19px; } .fae.f21 { height: 38px; }
+.fae.lft { border-left: 0; border-right: 1px solid #b98cf0; padding: 0 6px 0 0; transform: translateX(-100%); text-align: right; }
+.fae.lft.on::before { content: ""; } .fae.lft.on::after { content: " \00B7 up now \25C6"; color: #e3c4ff; }
+.fae b { font-weight: 400; color: var(--muted-on-dark, #b9ab8c); }
+.fae.on { color: #f3e6ff; } .fae.on::before { content: "\25C6 up now · "; color: #e3c4ff; }
+.strip .faemk { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #b98cf0; box-shadow: 0 0 6px #b98cf0; }
+.strip .faemk.on { width: 4px; margin-left: -2px; background: #f0dcff; box-shadow: 0 0 10px #d8a8ff; }
+.hero .real.fae-next { color: #d8bdfc; }
+@media (max-width: 520px) { .fae { font-size: 11px; } }
 .strip .now { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--fg); }
 .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
 
@@ -490,6 +501,8 @@ body.tsplit .tsplitb { color: var(--gold); }
       <div class="side">
         <span class="pill night" id="dn"><span class="dot"></span><span id="dntext">Night</span></span>
         <div class="real" id="dnnext">Dawn in 0:00</div>
+        <div class="real fae-next" id="faenext" title="Timed named spawns">Next spawn in 0:00</div>
+        <div class="real selam-next" id="selamnext" title="Ghost of Selam, Shallow Shoals: the 20th of each month, 6 PM to 6 AM game time"></div>
         <div class="real">Your time <b class="mono" id="rtime">--:--</b></div>
         <div class="bells">
           <button id="bellbtn" type="button" aria-pressed="false">Boat bells: off</button>
@@ -504,8 +517,96 @@ body.tsplit .tsplitb { color: var(--gold); }
       </div>
     </div>
     <div>
-      <div class="strip" aria-hidden="true"><div class="n"></div><div class="d"></div><div class="n"></div><div class="now" id="stripnow" style="left:78%"></div></div>
+      <div class="faes" aria-hidden="true"><div class="fae f2" id="fae2" style="left:8.3333%" title="a twisted fae (Evershade Weald)">Twisted fae <b>2 AM</b></div><div class="fae f3" id="fae3" style="left:12.5%" title="a warped fae (Evershade Weald)">Warped fae <b>3 AM</b></div><div class="fae f21 lft" id="fae21" style="left:87.5%" title="Skizzak Darkrain (Shallow Shoals), 9-10 PM">Skizzak Darkrain <b>9 PM</b></div></div>
+      <div class="strip" aria-hidden="true"><div class="n"></div><div class="d"></div><div class="n"></div><i class="faemk" id="faemk2" style="left:8.3333%"></i><i class="faemk" id="faemk3" style="left:12.5%"></i><i class="faemk" id="faemk21" style="left:87.5%"></i><div class="now" id="stripnow" style="left:78%"></div></div>
       <div class="ticks mono"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+    </div>
+  </section>
+
+  <section class="panel tools" id="tools">
+    <style>
+    .tools { gap: 18px; }
+    .tools .tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 760px) { .tools .tgrid { grid-template-columns: minmax(0, 1fr); } }
+    .tcard { background: rgba(255, 250, 235, .32); border: 1px solid rgba(120, 95, 55, .45); border-radius: 2px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+    .tcard h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 23px; }
+    .tcard .hint { margin: 0; font-size: 14px; color: var(--muted); }
+    .tcard select, .tcard input { font: 16px var(--font-body); color: var(--fg); background: rgba(255, 252, 242, .85); border: 1px solid rgba(120, 95, 55, .55); border-radius: 2px; padding: 5px 7px; min-height: 36px; max-width: 100%; }
+    .tbtn { font-family: var(--font-sc); font-size: 15px; color: var(--fg); background: rgba(255, 250, 235, .7); border: 1px solid rgba(120, 95, 55, .6); border-radius: 999px; padding: 5px 14px; cursor: pointer; min-height: 36px; }
+    .tbtn:hover { background: #fffaf0; } .tbtn.go { background: var(--accent); color: #fff6e6; border-color: var(--accent); }
+    .tbtn:focus-visible, .tcard select:focus-visible, .tcard input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .trow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    #lgEvent, #lgRoute { width: 100%; }
+    .spl { list-style: none; margin: 0; padding: 0; display: grid; }
+    .spl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid rgba(120, 95, 55, .3); align-items: center; }
+    .spl li:first-child { border-top: 0; }
+    .spl b { font-weight: 700; } .spl .z { font-size: 14px; color: var(--muted); }
+    .spl .when { text-align: right; white-space: nowrap; } .spl .when .mono { font-weight: 700; }
+    .spl li.up b { color: #2e6f7a; } .spl li.up .when { color: #2e6f7a; font-weight: 700; }
+    .spl .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); align-items: center; }
+    .spl .acts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+    .spl .acts button { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; }
+    .mcal { display: grid; grid-template-columns: auto repeat(14, minmax(0, 1fr)); gap: 4px 2px; align-items: center; overflow-x: auto; }
+    .mcal .dh { font-size: 12px; text-align: center; color: var(--muted); line-height: 1.15; white-space: nowrap; }
+    .mcal .dh.today { color: var(--accent); font-weight: 700; }
+    .mcal .mn { font-family: var(--font-sc); font-size: 14px; padding-right: 6px; white-space: nowrap; }
+    .mcal svg { display: block; width: 100%; max-width: 26px; height: auto; margin: 0 auto; }
+    .mcal .seen { outline: 2px solid #2e6f7a; outline-offset: 1px; border-radius: 50%; }
+    .mcalwrap { overflow-x: auto; }
+    @media (max-width: 520px) { .mcal { grid-template-columns: auto repeat(14, 22px); } }
+    .loglist { list-style: none; margin: 0; padding: 0; font-size: 14px; display: grid; gap: 4px; }
+    .loglist li { display: flex; gap: 8px; justify-content: space-between; }
+    .loglist button { all: unset; cursor: pointer; color: var(--accent); padding: 0 6px; }
+    .moonin { display: grid; grid-template-columns: auto 80px minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+    .moonin span { font-family: var(--font-sc); font-size: 15px; }
+    .tmsg { font-size: 15px; min-height: 1.4em; color: #2e6f7a; }
+    .tcheck output { font-size: 16px; }
+    .star { all: unset; cursor: pointer; font-size: 20px; line-height: 1; color: #a8925f; margin-left: 6px; }
+    .star[aria-pressed="true"] { color: var(--accent); }
+    .star:focus-visible { outline: 2px solid var(--accent); }
+    #spawnToast { position: fixed; z-index: 121; right: 16px; bottom: 16px; width: min(360px, calc(100vw - 24px)); padding: 12px 14px; background: rgba(14, 18, 34, .96); color: #f1ead6; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 0 20px rgba(254, 224, 60, .3), 0 10px 30px rgba(0, 0, 0, .6); font-size: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+    #spawnToast[hidden] { display: none; }
+    #spawnToast b { color: var(--gold); } #spawnToast button { all: unset; cursor: pointer; font-size: 20px; padding: 0 6px; color: #f1ead6; }
+    /* compact view */
+    .cmpcard { display: none; }
+    body.compact .cmpcard { display: grid; gap: 6px; margin-top: 8px; padding: 12px 14px; background: rgba(12, 14, 34, .55); border: 1px solid rgba(254, 224, 60, .35); border-radius: 3px; font-size: 17px; }
+    .cmpcard b { color: var(--gold); }
+    body.compact header, body.compact .moonband, body.compact #routes, body.compact #tools, body.compact .panel.boardp, body.compact .foot, body.compact .strip, body.compact .ticks, body.compact .faes { display: none !important; }
+    </style>
+    <h2>Planner</h2>
+    <div class="tgrid">
+      <div class="tcard">
+        <h3>Timed spawns</h3>
+        <ul class="spl" id="spawnList"></ul>
+        <div class="trow"><label for="spWarn">Alert</label><select id="spWarn"><option value="0">when it spawns</option><option value="1">1 min before</option><option value="3">3 min before</option><option value="5">5 min before</option><option value="10">10 min before</option></select><select id="spSound" aria-label="Alert sound"></select><button type="button" class="tbtn" id="spTest">Test</button></div>
+        <p class="hint">Real minutes. Ticked spawns show a pop-up and ring the sound; your browser may also show a notification if it allows them here.</p>
+      </div>
+      <div class="tcard">
+        <h3>Moon calendar</h3>
+        <div class="mcalwrap"><div class="mcal" id="mcal"></div></div>
+        <p class="hint">Predicted phase for each moon day (they change at about 12:05 PM your time). A ring marks a day you logged.</p>
+      </div>
+      <div class="tcard">
+        <h3>Log a boat sighting</h3>
+        <div class="trow"><select id="lgRoute" aria-label="Route"></select></div>
+        <div class="trow"><select id="lgEvent" aria-label="What happened" style="flex:1"></select></div>
+        <div class="trow"><label for="lgTime">Game time</label><input id="lgTime" placeholder="now" size="8" inputmode="text" aria-describedby="lgHelp"><button type="button" class="tbtn go" id="lgSave">Log it</button></div>
+        <p class="hint" id="lgHelp">Leave the time blank to use the game time right now, or type what /time said, like 4:05 PM. The page moves its boats to match straight away.</p>
+        <div class="tmsg" id="lgMsg" aria-live="polite"></div>
+        <ul class="loglist" id="lgList"></ul>
+      </div>
+      <div class="tcard">
+        <h3>Log tonight's moons</h3>
+        <div class="moonin" id="moonIn"></div>
+        <div class="trow"><button type="button" class="tbtn go" id="mnSave">Save moons</button><button type="button" class="tbtn" id="mnClear">Back to predictions</button><button type="button" class="tbtn" id="lgCopy">Copy all logs</button></div>
+        <div class="tmsg" id="mnMsg" aria-live="polite"></div>
+        <p class="hint">Saved phases apply to the current moon day. Ice and Great hold at what you logged until you log them again. "Copy all logs" copies your sightings to paste to Claude.</p>
+      </div>
+      <div class="tcard tcheck">
+        <h3>Check against /time</h3>
+        <div class="trow"><input id="tcIn" placeholder="e.g. 7:19 PM" size="10" aria-label="What /time shows in game"><button type="button" class="tbtn" id="tcGo">Compare</button></div>
+        <output id="tcOut" aria-live="polite"></output>
+      </div>
     </div>
   </section>
 
@@ -548,7 +649,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     <div class="board" id="board"></div>
   </section>
 
-  <p class="foot">Game clock: 1 real minute = 20 game minutes, so a game day lasts 72 real minutes and game day 1 starts at midnight UTC. This is the same calculation as the wiki's Game Time widget. Boat times come from the wiki's <a href="https://monstersandmemories.miraheze.org/wiki/Boats" target="_blank" rel="noopener">Boats page</a>. Positions between stops are estimated. Real times are shown in your own time zone (<span id="tzname">detected from your device</span>) and adjust for daylight saving automatically. Moon phases are set from in-game screenshots; how fast each moon cycles is estimated until more observations come in. Fan-made tool, not affiliated with the Monsters &amp; Memories team.</p>
+  <p class="foot">Game clock: 1 real minute = 20 game minutes, so a game day lasts 72 real minutes and game day 1 starts at midnight UTC. This is the same calculation as the wiki's Game Time widget. Boat times come from the wiki's <a href="https://monstersandmemories.miraheze.org/wiki/Boats" target="_blank" rel="noopener">Boats page</a> (schedule after the 12 Nov 2026 patch: two boats on each route, each port sees a departure every 6 game hours). Positions between stops are estimated. Real times are shown in your own time zone (<span id="tzname">detected from your device</span>) and adjust for daylight saving automatically. Moon phases are set from in-game screenshots; how fast each moon cycles is estimated until more observations come in. Fan-made tool, not affiliated with the Monsters &amp; Memories team.</p>
 </div>
 
 <script>
@@ -559,46 +660,63 @@ body.tsplit .tsplitb { color: var(--gold); }
   const DAYS = ["Rellden","Eltinden","Sorophden","Tremden","Krivden","Tilustden","Matsden"];
   const REAL_MS_PER_GAME_HOUR = 180000; // 3 real minutes
 
-  // Route templates for boat 1; boats 2 and 3 run the same loop 8 and 16 game hours later.
+  // Route templates for boat 1 (one 12-game-hour round trip, run twice a day); boat 2 runs the same loop 6 game hours later.
+  // Times from the wiki Boats page after the 12 Nov 2026 patch (0.30.6.0): 4 departures a day from each end.
   // kind: arrive (docked until next event), depart, call (brief stop, under 1 game hour), zone (enters a zone)
   // leg: direction after this event. pos: 0..1 along the track.
   const ROUTES = [
     {
-      id: "surface", name: "Surface boats", ends: ["Keeper's Bight", "Night Harbor"], mirror: true,
+      id: "surface", period: 12, name: "Surface boats", ends: ["Keeper's Bight", "Night Harbor"], mirror: true,
       stations: [{name:"Keeper's Bight", pos:0}, {name:"Zaedin's Landing", pos:.4, stop:true}, {name:"Player Island", pos:.6, stop:true}, {name:"Night Harbor", pos:1}],
       // zone edges on the Night Harbor side come from timings measured in game after the 5 PM Night Harbor departure:
       // Shaded Dunes 2:25, Fallen Pass 5:20, Shallow Shoals 9:35 real time (16%, 36% and 64% of the 5-hour run to Player Island)
-      zones: [{name:"Keeper's Bight", from:0, to:.1, hide:true}, {name:"Shallow Shoals", from:.1, to:.744}, {name:"Vale of Zintar", from:.744, to:.804, small:true}, {name:"Fallen Pass", from:.804, to:.858, low:true, small:true}, {name:"Shaded Dunes", from:.858, to:.936, small:true}, {name:"Night Harbor", from:.936, to:1, hide:true}],
+      zones: [{name:"Keeper's Bight", from:0, to:.1, hide:true}, {name:"Shallow Shoals", from:.1, to:.744}, {name:"Fallen Pass", from:.744, to:.858, low:true, small:true}, {name:"Shaded Dunes", from:.858, to:.936, small:true}, {name:"Night Harbor", from:.936, to:1, hide:true}],
       events: [
-        {t:2,  kind:"arrive", place:"Keeper's Bight", pos:0, leg:"dock"},
-        {t:5,  kind:"depart", place:"Keeper's Bight", pos:0, leg:"out"},
-        {t:8,  kind:"call",   place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"out"},
-        {t:10, kind:"call",   place:"Player Island, Shallow Shoals", pos:.6, leg:"out"},
-        {t:15, kind:"arrive", place:"Night Harbor", pos:1, leg:"dock"},
-        {t:17, kind:"depart", place:"Night Harbor", pos:1, leg:"back"},
-        {t:22, kind:"call",   place:"Player Island, Shallow Shoals", pos:.6, leg:"back"},
-        {t:23, kind:"call",   place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"back"}
+        // KB 8 PM -> Zaedin's Landing 10 PM -> Player Island 11 PM -> NH 2 AM; NH 3 AM -> Player Island 5 AM -> Zaedin's Landing 6 AM -> KB 8 AM.
+        // The wiki lists KB arrive and depart at the same hour; the boat docks about 1.5 real minutes, so it is shown arriving half a game hour early.
+        {t:7.5, kind:"arrive", place:"Keeper's Bight", pos:0, leg:"dock"},
+        {t:8,  kind:"depart", place:"Keeper's Bight", pos:0, leg:"out"},
+        {t:10, kind:"call",   place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"out"},
+        {t:11, kind:"call",   place:"Player Island, Shallow Shoals", pos:.6, leg:"out"},
+        {t:14, kind:"arrive", place:"Night Harbor", pos:1, leg:"dock"},
+        {t:15, kind:"depart", place:"Night Harbor", pos:1, leg:"back"},
+        // seen in game (6 Dec 2026): after the 3 PM Night Harbor departure the boat zoned into Fallen Pass at 4:05 PM game
+        {t:16.0834, kind:"zone", place:"Fallen Pass", pos:.858, leg:"back"},
+        // ...and left Fallen Pass for Shallow Shoals at 4:55 PM game (the boat no longer passes through Vale of Zintar)
+        {t:16.9167, kind:"zone", place:"Shallow Shoals", pos:.744, leg:"back"},
+        // seen in game (6 Dec 2026): reached Player Island at 5:50 PM and Zaedin's Landing at 6:40 PM game (the wiki says 5 and 6 PM).
+        {t:17.8334, kind:"call", place:"Player Island, Shallow Shoals", pos:.6, leg:"back"},
+        {t:18.6667, kind:"call", place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"back"}
       ]
     },
     {
-      id: "deep", name: "The Deep boats", ends: ["Underdocks", "Ail'Vorith"],
+      id: "deep", period: 12, name: "The Deep boats", ends: ["Underdocks", "Ail'Vorith"],
       stations: [{name:"Underdocks", pos:0}, {name:"Ail'Vorith", pos:1}],
       zones: [{name:"Underdocks", from:0, to:.25}, {name:"Caves of Irem", from:.25, to:.5}, {name:"Great Cavern Sea", from:.5, to:.75}, {name:"Ail'Vorith", from:.75, to:1}],
       events: [
-        {t:7,  kind:"arrive", place:"Underdocks", pos:0, leg:"dock"},
-        {t:11, kind:"depart", place:"Underdocks", pos:0, leg:"out"},
-        {t:12, kind:"zone",   place:"Caves of Irem", pos:.25, leg:"out"},
-        {t:14, kind:"zone",   place:"Great Cavern Sea", pos:.5, leg:"out"},
-        {t:17, kind:"zone",   place:"Ail'Vorith", pos:.75, leg:"out"},
-        {t:19, kind:"arrive", place:"Ail'Vorith", pos:1, leg:"dock"},
-        {t:23, kind:"depart", place:"Ail'Vorith", pos:1, leg:"back"},
-        {t:0,  kind:"zone",   place:"Great Cavern Sea", pos:.75, leg:"back"},
-        {t:4,  kind:"zone",   place:"Caves of Irem", pos:.5, leg:"back"}
+        // Underdocks arrive 8 AM, depart 9 AM; Ail'Vorith arrive 1 PM, depart 2 PM; back at Underdocks 8 PM.
+        // The wiki has no zone-in times yet ("?"), so these are spaced in proportion to the old measured ones.
+        {t:8,  kind:"arrive", place:"Underdocks", pos:0, leg:"dock"},
+        {t:9,  kind:"depart", place:"Underdocks", pos:0, leg:"out"},
+        {t:9.5, kind:"zone",  place:"Caves of Irem", pos:.25, leg:"out"},
+        {t:10.5, kind:"zone", place:"Great Cavern Sea", pos:.5, leg:"out"},
+        {t:12, kind:"zone",   place:"Ail'Vorith", pos:.75, leg:"out"},
+        {t:13, kind:"arrive", place:"Ail'Vorith", pos:1, leg:"dock"},
+        {t:14, kind:"depart", place:"Ail'Vorith", pos:1, leg:"back"},
+        {t:14.75, kind:"zone", place:"Great Cavern Sea", pos:.75, leg:"back"},
+        {t:17, kind:"zone",   place:"Caves of Irem", pos:.5, leg:"back"}
       ],
-      note: "Some return times on the wiki are marked uncertain."
+      note: "Zone-in times are estimates; the wiki has not recorded them since the November patch."
     }
   ];
-  ROUTES.forEach(r => r.events.sort((a, b) => a.t - b.t));
+  // Sightings logged on this page (Planner > Log a boat sighting) replace or add events.
+  (() => { let L = []; try { L = JSON.parse(localStorage.getItem("mnmBoatLog")) || []; } catch (e) {}
+    L.forEach(o => { const r = ROUTES.find(x => x.id === o.route); if (!r || typeof o.t !== "number") return;
+      const e = r.events.find(x => x.kind === o.kind && x.place === o.place && x.leg === o.leg);
+      if (e) { e.t = o.t; e.logged = true; } else r.events.push({ t: o.t, kind: o.kind, place: o.place, pos: o.pos, leg: o.leg, logged: true }); }); })();
+  // Each template runs from 0 to the route's period (12 game hours); two boats, the second 6 game hours behind.
+  ROUTES.forEach(r => { const P = r.period || 24; r.events.forEach(e => e.t = ((e.t % P) + P) % P); r.events.sort((a, b) => a.t - b.t); });
+  const BOATS = [1, 2], BOAT_OFF = b => (b - 1) * 6, LOOPS = r => { const out = []; for (let k = 0; k < 24; k += (r.period || 24)) out.push(k); return out; };
   // Screen position on a route diagram (mirrored routes run right to left).
   const X = (r, pos) => r.mirror ? 1 - pos : pos;
 
@@ -623,24 +741,25 @@ body.tsplit .tsplitb { color: var(--gold); }
   const mod = (a, n) => ((a % n) + n) % n;
 
   function boatState(route, gh, offset) {
-    const ev = route.events, local = mod(gh - offset, 24);
+    const P = route.period || 24, ev = route.events, local = mod(gh - offset, P);
     let i = ev.length - 1;
     for (let k = 0; k < ev.length; k++) if (ev[k].t <= local) i = k;
     const cur = ev[i], nxt = ev[(i + 1) % ev.length];
-    const gap = mod(nxt.t - cur.t, 24) || 24;
-    const since = mod(local - cur.t, 24);
+    const gap = mod(nxt.t - cur.t, P) || P;
+    const since = mod(local - cur.t, P);
     let pos = cur.pos, status, cls = "moving", leg = cur.leg;
     const dest = leg === "out" ? route.ends[1] : route.ends[0];
     if (cur.kind === "arrive") { status = "Docked at " + cur.place; cls = "docked"; }
-    else if (cur.kind === "call" && since < Math.min(1, gap)) { status = "Stopped at " + cur.place; cls = "docked"; }
+    else if (cur.kind === "call" && since < Math.min(.25, gap / 2)) { status = "Stopped at " + cur.place; cls = "docked"; }
     else {
-      const dwell = cur.kind === "call" ? Math.min(1, gap) : 0;
+      const dwell = cur.kind === "call" ? Math.min(.25, gap / 2) : 0; // island stops last a couple of real minutes at most
       const f = Math.min(1, Math.max(0, (since - dwell) / (gap - dwell)));
       pos = cur.pos + (nxt.pos - cur.pos) * f;
-      status = cur.kind === "zone" ? "In " + cur.place + ", heading to " + dest : "Sailing to " + dest;
+      const zn = cur.kind === "zone" ? ((route.zones || []).find(z => pos >= z.from && pos < z.to) || { name: cur.place }).name : null;
+      status = zn ? "In " + zn + ", heading to " + dest : "Sailing to " + dest;
     }
     const nextLabel = (nxt.kind === "arrive" ? "Arrives " : nxt.kind === "depart" ? "Departs " : nxt.kind === "call" ? "Calls at " : "Enters ") + nxt.place;
-    return { pos, status, cls, leg, nextLabel, nextGame: mod(nxt.t + offset, 24), nextMs: msUntil(mod(nxt.t + offset, 24), gh) };
+    return { pos, status, cls, leg, nextLabel, nextGame: mod(gh + mod(nxt.t - local, P), 24), nextMs: msUntil(mod(gh + mod(nxt.t - local, P), 24), gh) };
   }
 
   // Build static route panels
@@ -654,7 +773,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       '<div class="track-wrap"><div class="track" id="track-' + r.id + '"><div class="rail"></div>' +
       r.zones.map(z => '<div class="zone" style="left:' + X(r, r.mirror ? z.to : z.from) * 100 + '%;width:' + (z.to - z.from) * 100 + '%"></div><div class="zone-name' + (z.low ? ' low' : '') + (z.hide ? ' hide' : '') + (z.small ? ' small' : '') + '" style="left:' + X(r, (z.from + z.to) / 2) * 100 + '%">' + z.name + '</div>').join("") +
       r.stations.map(s => '<div class="station' + (s.stop ? " stop" : "") + '" style="left:' + X(r, s.pos) * 100 + '%"><i></i></div><div class="station-name' + (s.stop ? " minor" : "") + '" style="left:' + X(r, s.pos) * 100 + '%">' + s.name + '</div>').join("") +
-      [1,2,3].map(b => '<div class="boat" id="boat-' + r.id + '-' + b + '" title="Boat ' + b + '"><svg class="ship" viewBox="0 0 44 34" width="54" height="42" aria-hidden="true"><g class="hullg"><path class="mast" d="M12.4 13.4 V1.8 M21.4 18.4 V0.8 M31.4 18.4 V2.6"/><path class="yard" d="M8.4 1.6 L18 15.4 M17.4 0.6 L27 15 M27.8 2.4 L36.8 15.6"/><path class="sail" d="M8.9 2.2 Q16.6 6.4 17.6 14.6 L12.6 13.6 Q12.3 7.2 8.9 2.2 Z"/><path class="sail" d="M17.9 1.2 Q25.6 5.4 26.6 14.1 L21.6 13.3 Q21.3 6.6 17.9 1.2 Z"/><path class="sail" d="M28.3 3 Q35.6 7 36.4 14.8 L31.6 14 Q31.3 8.2 28.3 3 Z"/><path class="seam" d="M11.2 5.4 L15.8 10.6 M14 9.2 L16.9 12.6 M20.2 4.4 L24.8 9.6 M23 8.2 L25.9 11.8 M30.6 6.2 L34.8 11.2 M33.1 9.7 L35.6 12.8"/><path class="hull" d="M2.6 12.8 H14.4 V18.4 H34 C37.2 18 38.9 15.4 39.8 11.2 C40.3 8.6 40.9 7.2 41.9 6.6 L42.6 8 C41.6 9 41.3 11.6 40.9 14.6 C40.2 20.2 37.6 24.6 33.2 26.6 C30.4 27.8 26.6 28.2 22 28.2 L9.6 28.2 C5.6 27.9 3.6 25.6 3.1 22.4 Z"/><path class="curl" d="M41.6 7.2 C41.4 4.6 44.2 4 44 6.4 C43.9 7.7 42.4 7.9 42.2 6.9"/><path class="rail" d="M2.8 10.6 H14 M3.3 10.6 V12.8 M6.1 10.6 V12.8 M8.8 10.6 V12.8 M11.5 10.6 V12.8 M14 10.6 V12.8"/><path class="win" d="M4.4 17 V15.2 Q5.1 14.4 5.8 15.2 V17 Z M7.2 17 V15.2 Q7.9 14.4 8.6 15.2 V17 Z M10 17 V15.2 Q10.7 14.4 11.4 15.2 V17 Z"/><path class="plank" d="M3.4 21.2 H38.6 M4.4 24.6 C12 25.4 30 25.6 36.2 23.4 M14.4 18.4 V21.2 M20 21.2 V24.9 M27 21.2 V25 M33.4 18.6 V21.2"/><path class="gunwale" d="M14.4 18.4 H34 C37.2 18 38.9 15.4 39.8 11.2"/></g><g class="badge"><circle class="bdg" cx="22" cy="23" r="7"/><text class="num" x="22" y="27" text-anchor="middle">' + b + '</text></g></svg><em></em></div>').join("") +
+      BOATS.map(b => '<div class="boat" id="boat-' + r.id + '-' + b + '" title="Boat ' + b + '"><svg class="ship" viewBox="0 0 44 34" width="54" height="42" aria-hidden="true"><g class="hullg"><path class="mast" d="M12.4 13.4 V1.8 M21.4 18.4 V0.8 M31.4 18.4 V2.6"/><path class="yard" d="M8.4 1.6 L18 15.4 M17.4 0.6 L27 15 M27.8 2.4 L36.8 15.6"/><path class="sail" d="M8.9 2.2 Q16.6 6.4 17.6 14.6 L12.6 13.6 Q12.3 7.2 8.9 2.2 Z"/><path class="sail" d="M17.9 1.2 Q25.6 5.4 26.6 14.1 L21.6 13.3 Q21.3 6.6 17.9 1.2 Z"/><path class="sail" d="M28.3 3 Q35.6 7 36.4 14.8 L31.6 14 Q31.3 8.2 28.3 3 Z"/><path class="seam" d="M11.2 5.4 L15.8 10.6 M14 9.2 L16.9 12.6 M20.2 4.4 L24.8 9.6 M23 8.2 L25.9 11.8 M30.6 6.2 L34.8 11.2 M33.1 9.7 L35.6 12.8"/><path class="hull" d="M2.6 12.8 H14.4 V18.4 H34 C37.2 18 38.9 15.4 39.8 11.2 C40.3 8.6 40.9 7.2 41.9 6.6 L42.6 8 C41.6 9 41.3 11.6 40.9 14.6 C40.2 20.2 37.6 24.6 33.2 26.6 C30.4 27.8 26.6 28.2 22 28.2 L9.6 28.2 C5.6 27.9 3.6 25.6 3.1 22.4 Z"/><path class="curl" d="M41.6 7.2 C41.4 4.6 44.2 4 44 6.4 C43.9 7.7 42.4 7.9 42.2 6.9"/><path class="rail" d="M2.8 10.6 H14 M3.3 10.6 V12.8 M6.1 10.6 V12.8 M8.8 10.6 V12.8 M11.5 10.6 V12.8 M14 10.6 V12.8"/><path class="win" d="M4.4 17 V15.2 Q5.1 14.4 5.8 15.2 V17 Z M7.2 17 V15.2 Q7.9 14.4 8.6 15.2 V17 Z M10 17 V15.2 Q10.7 14.4 11.4 15.2 V17 Z"/><path class="plank" d="M3.4 21.2 H38.6 M4.4 24.6 C12 25.4 30 25.6 36.2 23.4 M14.4 18.4 V21.2 M20 21.2 V24.9 M27 21.2 V25 M33.4 18.6 V21.2"/><path class="gunwale" d="M14.4 18.4 H34 C37.2 18 38.9 15.4 39.8 11.2"/></g><g class="badge"><circle class="bdg" cx="22" cy="23" r="7"/><text class="num" x="22" y="27" text-anchor="middle">' + b + '</text></g></svg><em></em></div>').join("") +
       '</div></div>' +
       '<div class="legend"><span>Above the line: heading to ' + r.ends[1] + '</span><span>Below: heading to ' + r.ends[0] + '</span>' +
       (r.note ? '<span>' + r.note + '</span>' : '') + '</div>' +
@@ -675,7 +794,7 @@ body.tsplit .tsplitb { color: var(--gold); }
 
   // Departure board ports
   const PORTS = [];
-  ROUTES.forEach(r => r.events.filter(e => e.kind === "depart").forEach(e => PORTS.push({ route: r, place: e.place, t: e.t })));
+  ROUTES.forEach(r => r.events.filter(e => e.kind === "depart").forEach(e => { if (!PORTS.some(p => p.place === e.place)) PORTS.push({ route: r, place: e.place, t: e.t }); }));
   const boardEl = $("board");
   PORTS.forEach((p, i) => {
     const d = document.createElement("div");
@@ -686,6 +805,8 @@ body.tsplit .tsplitb { color: var(--gold); }
     boardEl.appendChild(d);
   });
 
+
+  window.MNM_BOATS = { ROUTES, BOATS, BOAT_OFF, PORTS, msUntil };
 
   // ---- Route maps (coordinates in map image pixels) ----
   function along(pts, f) {
@@ -722,7 +843,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       cfg.seg.map((sg, i) => (i ? sg.pts.slice(1) : sg.pts)).flat().map(p => p.join(",")).join(" "));
     const rings = [...st.querySelectorAll(".mring")];
     const holder = document.getElementById(cfg.ids.boats);
-    const els = [1,2,3].map(b => {
+    const els = BOATS.map(b => {
       const g = document.createElementNS(NS, "g");
       g.setAttribute("class", "mapboat");
       g.innerHTML = '<g class="ship" transform="scale(' + cfg.boatScale + ') translate(-22 -30)">' + SHIP + '<g class="badge"><circle class="bdg" cx="22" cy="23" r="7"/><text class="num" x="22" y="27" text-anchor="middle">' + b + '</text></g></g>';
@@ -731,9 +852,9 @@ body.tsplit .tsplitb { color: var(--gold); }
       return g;
     });
     const ships = els.map(g => g.querySelector(".ship"));
-    const boatPos = [null, null, null];
+    const boatPos = BOATS.map(() => null);
     const update = function (states) {
-      [1,2,3].forEach((b, i) => {
+      BOATS.forEach((b, i) => {
         const s = states[cfg.route + b]; if (!s) return;
         const [x, y] = point(s.pos);
         let left = cfg.dockFacesLeft;
@@ -757,7 +878,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     };
     return update;
   }
-  const SURF = { kb: [652, 95], zl: [100, 258], pi: [250, 425], nh: [1140, 836] };
+  const SURF = { kb: [663.7, 89.8], zl: [100, 258], pi: [250, 425], nh: [1150.1, 840.2] }; // KB: middle dock; NH: middle pier of the east group (wiki Boats page dock maps)
   const DEEP = { ud: [90, 1065], av: [694, 312] };
   const MAPS = [
     makeMap({
@@ -767,7 +888,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       names: { kb: "Keeper's Bight (Docks of Penshaw)", zl: "Zaedin's Landing", pi: "Player Island", nh: "Night Harbor" },
       labelAt: { kb: [662, 70, "start"], zl: [18, 232, "start"], pi: [270, 452, "start"], nh: [1128, 872, "middle"] },
       seg: [
-        { a: 0, b: .4, pts: [SURF.kb, [615,112],[540,140],[440,175],[330,210],[220,240],[150,252], SURF.zl] },
+        { a: 0, b: .4, pts: [SURF.kb, [653.8,91.6],[638.7,93.2],[619.8,95.3], [615,112],[540,140],[440,175],[330,210],[220,240],[150,252], SURF.zl] },
         { a: .4, b: .6, pts: [SURF.zl, [110,300],[150,350],[205,375],[240,410], SURF.pi] },
         // Night Harbor -> Player Island is split where the boat enters each zone, timed in game (from the 5 PM departure:
         // Shaded Dunes after 2:25 real time, Fallen Pass 5:20, Shallow Shoals 9:35 = 16%, 36% and 64% of the 5-hour run)
@@ -775,7 +896,7 @@ body.tsplit .tsplitb { color: var(--gold); }
         { a: 0.744, b: 0.804, pts: [[408,550],[405,580],[410,628],[418,668],[432,710],[480,742],[545,765],[610,792],[624,797]] },
         { a: 0.804, b: 0.858, pts: [[624,797],[680,815],[722,840],[738,882],[765,920],[830,936],[900,934],[901,934]] },
         { a: 0.858, b: 0.936, pts: [[901,934],[960,910],[1020,884],[1066,865]] },
-        { a: 0.936, b: 1, pts: [[1066,865],[1075,861],[1115,848],SURF.nh] }
+        { a: 0.936, b: 1, pts: [[1066,865],[1075,861],[1130.7,856.6],[1142.7,850.9],[1147.9,845.3],SURF.nh] }
       ]
     }),
     makeMap({
@@ -894,7 +1015,7 @@ body.tsplit .tsplitb { color: var(--gold); }
         const c = document.createElementNS(NS2, "circle"); c.setAttribute("class", "mring"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.dataset.r = 1; zsvg.appendChild(c);
         const t = document.createElementNS(NS2, "text"); t.setAttribute("class", "mlabel"); t.setAttribute("x", x); t.setAttribute("y", y); t.textContent = G.names[k]; zsvg.appendChild(t);
       }
-      [1, 2, 3].forEach(b => {
+      BOATS.forEach(b => {
         const g = document.createElementNS(NS2, "g"); g.setAttribute("class", "mapboat");
         g.innerHTML = '<g class="ship">' + SHIP + '<g class="badge"><circle class="bdg" cx="22" cy="23" r="7"/><text class="num" x="22" y="27" text-anchor="middle">' + b + '</text></g></g>';
         g.style.transition = "none"; zsvg.appendChild(g); zBoats.push(g);
@@ -1047,12 +1168,18 @@ body.tsplit .tsplitb { color: var(--gold); }
     const to = isDay ? 18 : 6, ms = msUntil(to, gh);
     $("dnnext").innerHTML = (isDay ? "Dusk" : "Dawn") + " in <b class=\"mono\">" + countdown(ms) + "</b> · " + fmtReal.format(new Date(now.getTime() + ms));
     $("stripnow").style.left = (gh / 24 * 100) + "%";
+    { // Evershade Weald fae: a twisted fae at 2 AM, a warped fae at 3 AM (game time)
+      const F = [[2, "Twisted fae", "2 AM"], [3, "Warped fae", "3 AM"], [21, "Skizzak Darkrain", "9 PM"]]; // Skizzak: Shallow Shoals, 9-10 PM
+      F.forEach(([h]) => { const on = gh >= h && gh < h + 1; $("fae" + h).classList.toggle("on", on); $("faemk" + h).classList.toggle("on", on); });
+      const nx = F.map(([h, n, t]) => [msUntil(h, gh), t, n]).sort((a, b) => a[0] - b[0])[0];
+      $("faenext").innerHTML = nx[2] + " (" + nx[1] + ") in <b class=\"mono\">" + countdown(nx[0]) + "</b> · " + fmtReal.format(new Date(now.getTime() + nx[0]));
+    }
 
     const states = {};
     ROUTES.forEach(r => {
       const rows = [];
-      for (let b = 1; b <= 3; b++) {
-        const s = boatState(r, gh, (b - 1) * 8);
+      for (const b of BOATS) {
+        const s = boatState(r, gh, BOAT_OFF(b));
         states[r.id + b] = s;
         const el = $("boat-" + r.id + "-" + b);
         el.style.left = (X(r, s.pos) * 100) + "%";
@@ -1068,9 +1195,9 @@ body.tsplit .tsplitb { color: var(--gold); }
     MAPS.forEach(update => update(states));
 
     PORTS.forEach((p, i) => {
-      const deps = [0, 8, 16].map((off, k) => ({ boat: k + 1, H: mod(p.t + off, 24) }))
+      const deps = BOATS.flatMap(b => LOOPS(p.route).map(k => ({ boat: b, H: mod(p.t + BOAT_OFF(b) + k, 24) })))
         .map(d => Object.assign(d, { ms: msUntil(d.H, gh) })).sort((a, b) => a.ms - b.ms);
-      const docked = [1,2,3].filter(b => { const s = states[p.route.id + b]; return s.cls === "docked" && s.status === "Docked at " + p.place; });
+      const docked = BOATS.filter(b => { const s = states[p.route.id + b]; return s.cls === "docked" && s.status === "Docked at " + p.place; });
       $("here-" + i).textContent = docked.length ? "Boat " + docked.join(", ") + " is docked here now" : "No boat docked";
       $("dep-" + i).innerHTML = deps.map(d =>
         '<span>Boat ' + d.boat + ' <span class="sm">' + hourLabel(d.H) + ' game · ' + fmtReal.format(new Date(now.getTime() + d.ms)) + '</span></span><span class="cd">' + countdown(d.ms) + '</span>').join("");
@@ -1139,22 +1266,57 @@ body.tsplit .tsplitb { color: var(--gold); }
   //   (Great has jumped once, Ice twice since 24 Oct, at no clear interval), so the page holds them where they were last seen.
   //   12:03 PM 29 Oct: still unchanged (Gold full, Great ~12%, Ice ~35%). With the change already done by 12:06 PM on 25 Oct,
   //   a fixed daily change time must fall between 12:03 and 12:06 PM AEDT, so the page now changes the moons at 12:05 PM.
+  //   1:25 AM 3 Nov (moon day from 12:05 PM 2 Nov): Ice ~FULL (it jumped about +.27 since 29 Oct), Great ~8% waxing (still where
+  //   it has sat since 27 Oct), Gold ~6% waxing (+.58 over 5 days = one +.29 step a day plus one extra, or slightly bigger steps).
+  //   The page is re-anchored to this shot: Ice .46, Great .09, Gold .08 with Gold still stepping +.29 a day.
+  //   2:24 PM 3 Nov (after that day's change): Ice still ~full, Great still ~9%, Gold ~25% waxing crescent = only +.09.
+  //   Since 28 Oct Gold has gone .50 -> .17 in 6 changes (+.67 total = about +.11 a day), so its steps have slowed from
+  //   the +.29 seen 24-28 Oct. The page is re-anchored to this shot with Gold stepping +.11 a day.
+  //   3:36 PM 3 Nov (same moon day): side-by-side with the page, Gold is a thicker crescent than 25% - area fits give 31-34%
+  //   with its glow trimmed, so Gold is set to ~32% lit (p .19), which also makes the 2->3 Nov step exactly +.11.
+  //   12:29 PM 4 Nov (after that day's change): Gold FULL again (+.31), Great jumped to a ~32% waxing crescent (+.10 after
+  //   sitting at ~9% since 27 Oct), Ice ~full (.49).
+  //   Gold's small steps (~+.11) came on 27 Oct and 3 Nov - exactly a week apart - and its other steps are +.29 to +.32
+  //   (29 Oct-2 Nov averaged +.316 if it went round once more, which also puts it full on 24 Oct, 28 Oct and 4 Nov).
+  //   So the page now steps Gold +.315 a day with one +.11 day each week (next on 10 Nov) - about 2 cycles a week.
+  //   8:35 PM 6 Nov (Fri moon day): Gold FULL (the +.315 rule said 16%), Ice now a ~35% WANING crescent lit on the left
+  //   (p .80, +.31 since 4 Nov), Great ~37% waxing (p .21).
+  //   Gold repeats by WEEKDAY of the moon day: Mon 26 Oct & 2 Nov ~6% waxing, Tue 27 Oct & 3 Nov ~30% waxing,
+  //   Wed 28 Oct & 4 Nov full, Fri 6 Nov full, Sat 24 Oct full, Sun 25 Oct ~38% waning. So the page now looks Gold up
+  //   in a 7-day table. Thursday has not been seen yet; it is assumed full (Gold holding full Wed-Sat).
+  //   6:10 PM 7 Nov (Sat moon day): Gold a ~34% WANING crescent (the weekday table said full), Ice ~35% waning and
+  //   Great ~38% waxing - both unchanged since 6 Nov.
+  //   Gold instead runs a 6.5-day loop: it is full for 3-4 days, then ~38% waning, ~6% waxing, ~30% waxing, then full again.
+  //   Its full spells began 22 Oct, 28 Oct, 4 Nov and next 10 Nov (every 6.5 days, so the loops alternate 6 and 7 days).
+  //   That fits every Gold reading: full 24 Oct, .79 on 25 Oct, .075 26 Oct, .19 27 Oct, full 28 Oct, .075 2 Nov,
+  //   .19 3 Nov, full 4 and 6 Nov, .80 on 7 Nov.
+  //   12:23 AM 13 Nov (Thu 12 Nov moon day): Gold full (as the loop predicted), Great now FULL (it was ~38% waxing on 7 Nov),
+  //   Ice still a ~33-36% crescent. Great set to full; Ice left at .80.
+  //   12:20 PM 14 Nov (Sat moon day): Gold a thin ~4-6% crescent (the 6.5-day loop said ~38% waning), Great still full,
+  //   Ice still ~33%. Gold's thin-crescent days are 26 Oct, 2 Nov, (8 Nov), 14 Nov - 7, 6, 6 days apart = 3 loops every
+  //   19 days. Each loop: ~38% waning the day before, the thin crescent, ~30% waxing the day after, full the rest.
+  //   That fits every Gold reading since 24 Oct; the page now uses it (next thin days 21 Nov, 27 Nov, 3 Dec).
+  //   1:38 PM 16 Nov (Mon moon day): Gold full and Great full (both as predicted), Ice now FULL again (~98%, it was a
+  //   ~33% crescent on 14 Nov). Ice set to full.
+  //   11:57 AM 6 Dec (5 Dec moon day): Gold full (as predicted), Great ~42% lit, Ice a ~31% crescent, lit on opposite sides.
+  //   The camera was tilted, so which way each is heading is a guess: Great waning after its full spell (.776), Ice waxing (.19).
   // "p" is each moon's phase on the moon day that began 25 Oct; the step sizes are estimates from one change each.
-  const MOON_DAY0 = Date.UTC(2026, 9, 28, 1, 5); // 12:05 PM AEDT, 28 Oct 2026 (daily change time; anchored to the 7:28 PM shot that day)
+  const MOON_DAY0 = Date.UTC(2026, 10, 4, 1, 5); // 12:05 PM AEDT, 4 Nov 2026 (daily change time; anchored to the 12:29 PM 4 Nov shot)
   const MOON_EPOCH = MOON_DAY0;
   const UP_HOURS = 20; // how long a moon stays above the horizon (game hours), estimated from screenshots
   const craterSet = (seed, count) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     return Array.from({ length: count }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * .8; return [Math.cos(a) * d, Math.sin(a) * d, .05 + r() * .15]; }); };
   const MOONS = [
-    { name: "Ice moon",   phase0: .195, step: 0,  rise: 18.47, bb: .62, bl: .5, bs: .09, min: 11, tilt: 0,
+    { name: "Ice moon",   phase0: .19, step: 0,  rise: 18.47, bb: .62, bl: .5, bs: .09, min: 11, tilt: 0,
       lit: [222, 252, 255], edge: [130, 220, 236], dark: [22, 28, 38], darkA: .85, glow: [130, 225, 240], crater: [90, 170, 195], craters: craterSet(11, 16) },
-    { name: "Great moon", phase0: .097, step: 0, rise: 10.67, bb: .78, bl: .42, bs: .16, min: 18, tilt: -.05,
+    { name: "Great moon", phase0: .776, step: 0, rise: 10.67, bb: .78, bl: .42, bs: .16, min: 18, tilt: -.05,
       lit: [242, 246, 252], edge: [184, 198, 222], dark: [28, 32, 42], darkA: .92, glow: [200, 215, 245], crater: [125, 135, 160], craters: craterSet(5, 22) },
-    { name: "Gold moon",  phase0: .50, step: .289, rise: 4.67, bb: .66, bl: .45, bs: .05, min: 7, tilt: -.06,
+    { name: "Gold moon",  phase0: .50, step: 0, thin0: -9 /* a thin-crescent day: 26 Oct = 9 days before MOON_DAY0 */, thinEvery: [19, 3] /* 3 loops per 19 days */, around: [.795, .075, .185] /* day before, thin day, day after; full otherwise */, rise: 4.67, bb: .66, bl: .45, bs: .05, min: 7, tilt: -.06,
       lit: [255, 246, 212], edge: [232, 200, 128], dark: [40, 34, 30], darkA: .12, glow: [255, 222, 140], crater: [195, 165, 95], craters: craterSet(23, 6) }
   ];
-  const phaseOf = m => { if (m.at) { const a = m.at(gameHour()); m.tilt = a.tilt; return a.p; } const day = Math.floor((Date.now() - MOON_DAY0) / 86400000); return (((m.phase0 + day * m.step) % 1) + 1) % 1; };
+  const phaseOf = (m, dayIn) => { { const day = dayIn != null ? dayIn : Math.floor((Date.now() - MOON_DAY0) / 86400000); let L = {}; try { L = JSON.parse(localStorage.getItem("mnmMoonLog")) || {}; } catch (e) {} const o = L[m.name]; if (o && typeof o.p === "number" && (day === o.day || (day > o.day && !m.step && !m.thinEvery))) return o.p; } if (m.at && dayIn == null) { const a = m.at(gameHour()); m.tilt = a.tilt; return a.p; } const day = dayIn != null ? dayIn : Math.floor((Date.now() - MOON_DAY0) / 86400000); if (m.thinEvery) { const [a, b] = m.thinEvery, d = day - m.thin0; const isThin = x => { const k0 = Math.round(x * b / a); for (let k = k0 - 1; k <= k0 + 1; k++) if (Math.floor((a * k + b - 1) / b) === x) return true; return false; }; return isThin(d + 1) ? m.around[0] : isThin(d) ? m.around[1] : isThin(d - 1) ? m.around[2] : .5; } return (((m.phase0 + day * m.step) % 1) + 1) % 1; };
   const litOf = p => (1 - Math.cos(2 * Math.PI * p)) / 2;
+  window.MNM_MOONS = { MOONS, phaseOf, litOf, MOON_DAY0 };
   const seenOf = p => clamp((litOf(p) - .025) / .045, 0, 1); // 0 near new (too thin to see), 1 from ~7% lit
   function drawMoon(c, m, x, y, r, p, vis, halo) {
     vis *= seenOf(p); if (vis <= .001) return;
@@ -1419,13 +1581,13 @@ body.tsplit .tsplitb { color: var(--gold); }
   // preview buttons on each port card: hear that dock's own bells
   document.addEventListener("click", e => { const b = e.target.closest("[data-bell]"); if (b) play(b.dataset.bell, b.dataset.port); });
 
-  // Every arrival and departure in the schedule (game hours, for all three boats on each route)
+  // Every arrival and departure in the schedule (game hours; each happens 4 times a day since the 12 Nov 2026 patch)
   const EVENTS = [];
-  const add = (route, place, kind, t) => [0, 8, 16].forEach((off, i) => EVENTS.push({ route, place, kind, boat: i + 1, h: (t + off) % 24 }));
-  add("Surface", "Keeper's Bight", "arrive", 2);  add("Surface", "Keeper's Bight", "depart", 5);
-  add("Surface", "Night Harbor", "arrive", 15);   add("Surface", "Night Harbor", "depart", 17);
-  add("Deep", "Underdocks", "arrive", 7);         add("Deep", "Underdocks", "depart", 11);
-  add("Deep", "Ail'Vorith", "arrive", 19);        add("Deep", "Ail'Vorith", "depart", 23);
+  const add = (route, place, kind, t) => [0, 6, 12, 18].forEach((off, i) => EVENTS.push({ route, place, kind, boat: (i % 2) + 1, h: (t + off) % 24 }));
+  add("Surface", "Keeper's Bight", "arrive", 7.5); add("Surface", "Keeper's Bight", "depart", 8);
+  add("Surface", "Night Harbor", "arrive", 14);    add("Surface", "Night Harbor", "depart", 15);
+  add("Deep", "Underdocks", "arrive", 8);          add("Deep", "Underdocks", "depart", 9);
+  add("Deep", "Ail'Vorith", "arrive", 13);         add("Deep", "Ail'Vorith", "depart", 14);
   const gameHour = () => ((Date.now() % 86400000) / 180000) % 24;
   let prev = gameHour();
   setInterval(() => {
@@ -1829,6 +1991,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     save(); render(true);
   };
   const save = () => store("mnmMobTimers", mobs);
+  window.MNM_MOB_START = (name, secs) => { nameIn.value = name; setFields(Math.max(1, Math.round(secs))); start(false); };
   $("mStart").addEventListener("click", () => start(false)); $("mPlus").addEventListener("click", () => start(true));
   nameIn.addEventListener("keydown", e => { if (e.key === "Enter") start(false); });
   list.addEventListener("click", e => {
@@ -2089,5 +2252,236 @@ body.tsplit .tsplitb { color: var(--gold); }
 </script>
 
 
+<style>
+.hero .real.selam-next { color: #bfe9ee; }
+#selamPop { position: fixed; z-index: 120; top: 16px; left: 50%; transform: translate(-50%, -140%); width: min(440px, calc(100vw - 24px));
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px;
+  background: linear-gradient(160deg, rgba(18, 34, 44, .96), rgba(10, 16, 26, .97)); color: #e6f7f9; border: 1px solid #7fd3dc; border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 26px rgba(127, 211, 220, .45), 0 10px 30px rgba(0, 0, 0, .6); transition: transform .45s cubic-bezier(.2, .9, .3, 1.2); }
+#selamPop.show { transform: translate(-50%, 0); }
+#selamPop svg { width: 56px; height: 56px; animation: selamFloat 3s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(160, 235, 245, .8)); }
+@keyframes selamFloat { 50% { transform: translateY(-4px); } }
+#selamPop h4 { margin: 0 0 2px; font: 700 19px/1.15 var(--font-sc); color: #f2feff; letter-spacing: .01em; }
+#selamPop p { margin: 0; font: 15px/1.35 var(--font-body); color: #bfe0e4; }
+#selamPop p b { color: #f2feff; font-weight: 700; }
+#selamPop button { all: unset; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; font: 22px/1 var(--font-body); color: #bfe0e4; border-radius: 3px; }
+#selamPop button:hover, #selamPop button:focus-visible { background: rgba(127, 211, 220, .18); color: #fff; outline: 1px solid #7fd3dc; }
+@media (prefers-reduced-motion: reduce) { #selamPop, #selamPop svg { transition: none; animation: none; } }
+</style>
+<div id="selamPop" role="status" aria-live="polite" hidden>
+  <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 6c-10 0-17 8-17 18v24l5-4 5 5 4-5 3 5 4-5 4 5 5-5 4 4V24c0-10-7-18-17-18z" fill="#cdeff3" fill-opacity=".9"/><ellipse cx="22" cy="24" rx="3" ry="4.5" fill="#12222c"/><ellipse cx="34" cy="24" rx="3" ry="4.5" fill="#12222c"/><ellipse cx="28" cy="35" rx="3.5" ry="4" fill="#12222c" fill-opacity=".75"/></svg>
+  <div><h4>Ghost of Selam is up</h4><p id="selamTxt"></p></div>
+  <button type="button" id="selamX" aria-label="Dismiss">&times;</button>
+</div>
+<script>
+/* ---- Ghost of Selam (Shallow Shoals): only on the 20th of each month, 6 PM - 6 AM game time (monstersandmemories.wiki) ---- */
+(function () {
+  const H = 180000, DAY = 86400000, pop = document.getElementById("selamPop"), txt = document.getElementById("selamTxt"), line = document.getElementById("selamnext");
+  if (!pop) return;
+  const fmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const fmtD = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const cd = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  const day20 = (y, mo) => Date.UTC(y, mo, 20);
+  // Night windows (game 6 PM - 6 AM) inside the UTC day that starts at d0, as [start, end] in real ms.
+  function windows(d0) {
+    const w = [[d0, d0 + 6 * H]];
+    for (let s = d0 + 18 * H; s < d0 + DAY; s += 24 * H) w.push([s, Math.min(s + 12 * H, d0 + DAY)]);
+    return w;
+  }
+  function state(now) {
+    const d = new Date(now);
+    let d0 = day20(d.getUTCFullYear(), d.getUTCMonth());
+    if (now >= d0 && now < d0 + DAY) {
+      for (const [a, b] of windows(d0)) { if (now < a) return { up: false, next: a }; if (now < b) return { up: true, start: a, end: b }; }
+    }
+    if (now >= d0) d0 = day20(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    return { up: false, next: d0 };
+  }
+  let dismissed = null;
+  document.getElementById("selamX").addEventListener("click", () => { pop.classList.remove("show"); dismissed = state(Date.now()).start; setTimeout(() => { if (!pop.classList.contains("show")) pop.hidden = true; }, 500); });
+  function tick() {
+    const now = Date.now(), s = state(now);
+    if (s.up) {
+      txt.innerHTML = "Shallow Shoals · gone at 6 AM game in <b class=\"mono\">" + cd(s.end - now) + "</b> (" + fmt.format(new Date(s.end)) + "). Only spawns on the 20th.";
+      if (line) line.innerHTML = "Ghost of Selam <b>up now</b> · ends in <b class=\"mono\">" + cd(s.end - now) + "</b>";
+      if (dismissed !== s.start && !pop.classList.contains("show")) { pop.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add("show"))); }
+    } else {
+      if (pop.classList.contains("show")) { pop.classList.remove("show"); setTimeout(() => { pop.hidden = true; }, 500); }
+      if (line) line.innerHTML = "Ghost of Selam " + (s.next - now < DAY ? "in <b class=\"mono\">" + cd(s.next - now) + "</b> · " + fmt.format(new Date(s.next)) : "next on " + fmtD.format(new Date(s.next)));
+    }
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+<div id="spawnToast" role="status" hidden><div id="spawnToastTxt"></div><button type="button" id="spawnToastX" aria-label="Dismiss">&times;</button></div>
+<script>
+/* ---- Planner: timed spawns, alerts, moon calendar, sighting logs, /time check, favourite port, compact view ---- */
+{
+  const $ = id => document.getElementById(id);
+  const H = 180000, DAY = 86400000;
+  const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const fmtD = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const gh = () => ((Date.now() % DAY) / H) % 24;
+  const cd = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  const clock = t => { t = ((t % 24) + 24) % 24; const h = Math.floor(t), m = Math.round((t - h) * 60) % 60; return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h >= 12 ? "PM" : "AM"); };
+  const parseClock = s => { const m = String(s).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?m?\.?$/i); if (!m) return null; let h = +m[1], mi = +(m[2] || 0); if (h > 23 || mi > 59) return null; if (m[3]) { h = h % 12 + (/p/i.test(m[3]) ? 12 : 0); } return h + mi / 60; };
+  const untilHour = (H0, from) => { let d = (H0 - gh()) % 24; if (d <= 1e-9) d += 24; return d * H; };
+
+  /* timed spawns */
+  const selamWin = now => { const d = new Date(now); let d0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 20);
+    if (now >= d0 && now < d0 + DAY) { const w = [[d0, d0 + 6 * H]]; for (let s = d0 + 18 * H; s < d0 + DAY; s += 24 * H) w.push([s, Math.min(s + 12 * H, d0 + DAY)]);
+      for (const [a, b] of w) { if (now < a) return { up: false, at: a }; if (now < b) return { up: true, at: a, end: b }; } }
+    if (now >= d0) d0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 20); return { up: false, at: d0 }; };
+  const daily = (h, len) => now => { const g = gh(); if (g >= h && g < h + len) return { up: true, at: now - (g - h) * H, end: now + (h + len - g) * H }; return { up: false, at: now + untilHour(h) }; };
+  const SPAWNS = [
+    { id: "twisted", name: "A twisted fae", zone: "Evershade Weald", when: "2 AM game", st: daily(2, 1), kill: true },
+    { id: "warped", name: "A warped fae", zone: "Evershade Weald", when: "3 AM game", st: daily(3, 1), kill: true },
+    { id: "skizzak", name: "Skizzak Darkrain", zone: "Shallow Shoals", when: "9–10 PM game", st: daily(21, 1), kill: true },
+    { id: "selam", name: "Ghost of Selam", zone: "Shallow Shoals", when: "20th of the month, 6 PM–6 AM game", st: selamWin, kill: false }
+  ];
+  const alertsOn = ld("mnmSpawnAlerts", { twisted: false, warped: false, skizzak: false, selam: true });
+  const A = window.MNM_ALARM || { play: () => {}, fill: () => {} };
+  const spSound = $("spSound"); A.fill(spSound); { const want = ld("mnmSpawnSound", null) || ([...spSound.options].some(o => o.value === "ding") ? "ding" : spSound.value); if ([...spSound.options].some(o => o.value === want)) spSound.value = want; }
+  $("spWarn").value = String(ld("mnmSpawnWarn", 1));
+  spSound.addEventListener("change", () => sv("mnmSpawnSound", spSound.value));
+  $("spWarn").addEventListener("change", () => sv("mnmSpawnWarn", +$("spWarn").value));
+  $("spTest").addEventListener("click", () => { A.play(spSound.value); toast("<b>Test alert</b> · this is how a spawn alert looks."); });
+  const list = $("spawnList");
+  list.innerHTML = SPAWNS.map(s => '<li id="sp-' + s.id + '"><div><b>' + esc(s.name) + '</b> <span class="z">· ' + esc(s.zone) + ' · ' + esc(s.when) + '</span></div><div class="when"></div>' +
+    '<div class="acts"><label><input type="checkbox" data-al="' + s.id + '"' + (alertsOn[s.id] ? " checked" : "") + '> Alert me</label>' + '</div></li>').join("");
+  list.addEventListener("change", e => { const c = e.target.closest("[data-al]"); if (!c) return; alertsOn[c.dataset.al] = c.checked; sv("mnmSpawnAlerts", alertsOn);
+    if (c.checked && window.Notification && Notification.permission === "default") { try { Notification.requestPermission().catch(() => {}); } catch (e) {} } });
+  const toastEl = $("spawnToast"); let toastT;
+  function toast(html) { $("spawnToastTxt").innerHTML = html; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 20000); }
+  $("spawnToastX").addEventListener("click", () => { toastEl.hidden = true; });
+  const fired = {};
+  function notify(s, txt) { A.play(spSound.value); toast("<b>" + esc(s.name) + "</b> · " + esc(txt));
+    try { if (window.Notification && Notification.permission === "granted") new Notification(s.name, { body: txt }); } catch (e) {} }
+  function tickSpawns() {
+    const now = Date.now(), warn = (+$("spWarn").value || 0) * 60000;
+    const rows = SPAWNS.map(s => ({ s, st: s.st(now) })).sort((a, b) => (a.st.up ? -1 : 0) - (b.st.up ? -1 : 0) || a.st.at - b.st.at);
+    rows.forEach(({ s, st }) => {
+      const li = $("sp-" + s.id); list.appendChild(li); li.classList.toggle("up", st.up);
+      li.querySelector(".when").innerHTML = st.up ? "Up now · ends in <span class=\"mono\">" + cd(st.end - now) + "</span>"
+        : (st.at - now < DAY ? "in <span class=\"mono\">" + cd(st.at - now) + "</span> · " + fmt.format(new Date(st.at)) : fmtD.format(new Date(st.at)));
+      if (!alertsOn[s.id]) return;
+      const key = s.id + ":" + Math.round(st.at / 60000);
+      if (!st.up && warn && st.at - now <= warn && st.at - now > 0 && !fired[key + "w"]) { fired[key + "w"] = 1; notify(s, "spawns in " + cd(st.at - now) + " (" + fmt.format(new Date(st.at)) + "), " + s.zone + "."); }
+      if (st.up && now - st.at < 5000 && !fired[key + "u"]) { fired[key + "u"] = 1; notify(s, "has spawned in " + s.zone + "."); }
+    });
+    return rows[0];
+  }
+
+  /* moon calendar */
+  const MN = window.MNM_MOONS;
+  const disc = (p, col) => { const r = 10, k = Math.cos(2 * Math.PI * p), right = p < .5, rx = Math.abs(k) * r;
+    const lit = (1 - k) / 2; if (lit < .02) return '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" fill="rgba(40,34,30,.25)" stroke="rgba(90,70,40,.5)"/></svg>';
+    const s1 = right ? 1 : 0, s2 = (k > 0) === right ? 0 : 1;
+    return '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" fill="rgba(40,34,30,.35)"/><path d="M0 -10 A10 10 0 0 ' + s1 + ' 0 10 A' + rx.toFixed(2) + ' 10 0 0 ' + s2 + ' 0 -10Z" fill="' + col + '"/></svg>'; };
+  const MCOL = { "Ice moon": "#59c4d4", "Great moon": "#b9c3d6", "Gold moon": "#e0ae3a" };
+  let calDay = null;
+  function drawCal() {
+    if (!MN) return; const today = Math.floor((Date.now() - MN.MOON_DAY0) / DAY); if (today === calDay) return; calDay = today;
+    const days = Array.from({ length: 14 }, (_, i) => today + i), log = ld("mnmMoonLog", {});
+    const dh = d => { const t = new Date(MN.MOON_DAY0 + d * DAY + 2 * 3600000); return '<div class="dh' + (d === today ? " today" : "") + '">' + t.toLocaleDateString(undefined, { weekday: "short" }) + "<br>" + t.getDate() + "</div>"; };
+    let h = "<div></div>" + days.map(dh).join("");
+    MN.MOONS.forEach(m => { h += '<div class="mn">' + m.name.replace(" moon", "") + "</div>" + days.map(d => { const p = MN.phaseOf(m, d), l = Math.round(MN.litOf(p) * 100), seen = log[m.name] && log[m.name].day === d;
+      return '<div title="' + m.name + ": " + l + "% lit, " + (l > 97 ? "full" : p < .5 ? "waxing" : "waning") + (seen ? " (logged)" : " (predicted)") + '"' + (seen ? ' class="seen"' : "") + ">" + disc(p, MCOL[m.name] || "#ddd") + "</div>"; }).join(""); });
+    $("mcal").innerHTML = h;
+  }
+
+  /* moon log */
+  const moonIn = $("moonIn");
+  if (MN) {
+    moonIn.innerHTML = MN.MOONS.map((m, i) => '<span>' + m.name + '</span><input type="number" min="0" max="100" step="1" id="mnL' + i + '" aria-label="' + m.name + ' percent lit"><select id="mnD' + i + '" aria-label="' + m.name + ' direction"><option value="wax">% lit, waxing</option><option value="wan">% lit, waning</option></select>').join("");
+    const fill = () => MN.MOONS.forEach((m, i) => { const p = MN.phaseOf(m); $("mnL" + i).value = Math.round(MN.litOf(p) * 100); $("mnD" + i).value = p < .5 ? "wax" : "wan"; });
+    fill();
+    $("mnSave").addEventListener("click", () => { const day = Math.floor((Date.now() - MN.MOON_DAY0) / DAY), log = ld("mnmMoonLog", {});
+      MN.MOONS.forEach((m, i) => { const l = Math.min(100, Math.max(0, +$("mnL" + i).value || 0)) / 100, a = Math.acos(1 - 2 * l) / (2 * Math.PI); log[m.name] = { day, p: $("mnD" + i).value === "wax" ? a : 1 - a, at: Date.now() }; });
+      sv("mnmMoonLog", log); calDay = null; drawCal(); $("mnMsg").textContent = "Saved. The sky and calendar now use your phases for this moon day."; });
+    $("mnClear").addEventListener("click", () => { sv("mnmMoonLog", {}); calDay = null; drawCal(); fill(); $("mnMsg").textContent = "Cleared. Back to the predicted phases."; });
+  }
+
+  /* boat sighting log */
+  const BT = window.MNM_BOATS;
+  const lgRoute = $("lgRoute"), lgEvent = $("lgEvent");
+  let opts = [];
+  function buildOpts() {
+    const r = BT.ROUTES.find(x => x.id === lgRoute.value); opts = [];
+    const legName = leg => leg === "out" ? "to " + r.ends[1] : "to " + r.ends[0];
+    r.events.forEach(e => opts.push({ kind: e.kind, place: e.place, pos: e.pos, leg: e.leg, label: (e.kind === "arrive" ? "Arrives at " : e.kind === "depart" ? "Departs " : e.kind === "call" ? "Calls at " : "Enters ") + e.place + (e.leg === "dock" ? "" : " (" + legName(e.leg) + ")"), t: e.t }));
+    (r.zones || []).forEach(z => [["out", z.from], ["back", z.to]].forEach(([leg, pos]) => { if (pos <= 0 || pos >= 1) return;
+      if (opts.some(o => o.kind === "zone" && o.place === z.name && o.leg === leg)) return;
+      opts.push({ kind: "zone", place: z.name, pos, leg, label: "Enters " + z.name + (z.hide ? " zone" : "") + " (" + legName(leg) + ")", t: null }); }));
+    opts.forEach(o => { if (o.t == null) o.t = expectT(r, o.leg, o.pos); });
+    opts.sort((a, b) => a.t - b.t);
+    const g = gh(), nx = t => g + (((t - g) % 6) + 6) % 6; // a boat passes each point every 6 game hours
+    lgEvent.innerHTML = opts.map((o, i) => '<option value="' + i + '">' + esc(o.label) + " · next due " + clock(nx(o.t)) + "</option>").join("");
+  }
+  function expectT(r, leg, pos) { const ev = r.events.filter(e => e.leg === leg || (e.leg === "dock")).sort((a, b) => a.t - b.t);
+    const L = r.events.slice().sort((a, b) => a.t - b.t); for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; if (a.leg !== leg) continue;
+      const lo = Math.min(a.pos, b.pos), hi = Math.max(a.pos, b.pos); if (pos >= lo && pos <= hi && a.pos !== b.pos) { const P = r.period || 24, gap = ((b.t - a.t) % P + P) % P; return (a.t + gap * (pos - a.pos) / (b.pos - a.pos)) % P; } }
+    return 0; }
+  BT.ROUTES.forEach(r => { const o = document.createElement("option"); o.value = r.id; o.textContent = r.name; lgRoute.appendChild(o); });
+  lgRoute.addEventListener("change", buildOpts); buildOpts();
+  function drawLog() { const L = ld("mnmBoatLog", []);
+    $("lgList").innerHTML = L.map((o, i) => '<li><span>' + esc(o.label) + " at " + clock(o.seen) + ' game</span><button type="button" data-rm="' + i + '" aria-label="Remove this sighting">&times;</button></li>').join(""); }
+  $("lgList").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return; const L = ld("mnmBoatLog", []); L.splice(+b.dataset.rm, 1); sv("mnmBoatLog", L); drawLog(); $("lgMsg").textContent = "Removed. Reloading the boats…"; setTimeout(() => location.reload(), 600); });
+  $("lgSave").addEventListener("click", () => {
+    const o = opts[+lgEvent.value]; if (!o) return; const typed = $("lgTime").value.trim(); const seen = typed ? parseClock(typed) : gh();
+    if (seen == null) { $("lgMsg").textContent = "I couldn't read that time. Try 4:05 PM or 16:05."; return; }
+    const r = BT.ROUTES.find(x => x.id === lgRoute.value), P = r.period || 24, step = 6; // a boat passes each point every 6 game hours
+    let d = ((seen - o.t) % step + step) % step; if (d >= step / 2) d -= step; const t = ((o.t + d) % P + P) % P;
+    const L = ld("mnmBoatLog", []).filter(x => !(x.route === r.id && x.kind === o.kind && x.place === o.place && x.leg === o.leg));
+    L.push({ route: r.id, kind: o.kind, place: o.place, pos: o.pos, leg: o.leg, t, seen, label: o.label, at: Date.now() }); sv("mnmBoatLog", L);
+    $("lgMsg").textContent = "Logged " + o.label + " at " + clock(seen) + " game. Reloading the boats…"; setTimeout(() => location.reload(), 900);
+  });
+  drawLog();
+  $("lgCopy").addEventListener("click", async () => {
+    const B = ld("mnmBoatLog", []), M = ld("mnmMoonLog", {});
+    const txt = ["Boat sightings:"].concat(B.map(o => "- " + o.label + " at " + clock(o.seen) + " game (" + new Date(o.at).toLocaleString() + ")"))
+      .concat(["Moons:"]).concat(Object.keys(M).map(k => "- " + k + ": " + Math.round(MN.litOf(M[k].p) * 100) + "% lit, " + (M[k].p < .5 ? "waxing" : "waning") + " (" + new Date(M[k].at).toLocaleString() + ")")).join("\n");
+    try { await navigator.clipboard.writeText(txt); $("mnMsg").textContent = "Copied. Paste it to Claude to make your sightings permanent."; } catch (e) { $("mnMsg").textContent = txt; }
+  });
+
+  /* /time check */
+  $("tcGo").addEventListener("click", () => { const v = parseClock($("tcIn").value), out = $("tcOut");
+    if (v == null) { out.textContent = "Type the time /time shows, like 7:19 PM."; return; }
+    let d = ((v - gh()) % 24 + 36) % 24 - 12; const gm = Math.round(d * 60), rs = Math.round(d * 180);
+    out.textContent = Math.abs(gm) <= 2 ? "In step: the page matches the game to within " + Math.max(1, Math.abs(gm)) + " game minute" + (Math.abs(gm) === 1 ? "" : "s") + "."
+      : "The game is " + Math.abs(gm) + " game minutes " + (gm > 0 ? "ahead of" : "behind") + " this page (about " + Math.abs(rs) + " real seconds). Check your computer's clock is set automatically."; });
+  $("tcIn").addEventListener("keydown", e => { if (e.key === "Enter") $("tcGo").click(); });
+
+  /* favourite port + compact view */
+  const board = $("board"); let fav = ld("mnmFavPort", "");
+  board.closest(".panel").classList.add("boardp");
+  const cards = [...board.querySelectorAll(".port")];
+  cards.forEach(c => { const h = c.querySelector("h3"), b = document.createElement("button"); b.type = "button"; b.className = "star"; b.dataset.port = h.textContent; b.title = "Make this my port"; b.setAttribute("aria-label", "Make " + h.textContent + " my port"); b.textContent = "★"; h.appendChild(b); });
+  const applyFav = () => { cards.forEach(c => { const on = c.querySelector(".star").dataset.port === fav; c.querySelector(".star").setAttribute("aria-pressed", on); if (on) board.prepend(c); });
+    const sel = $("bellport"); if (fav && sel && [...sel.options].some(o => o.value === fav) && !ld("mnmFavBellSet", false)) { sel.value = fav; sel.dispatchEvent(new Event("change")); sv("mnmFavBellSet", true); } };
+  board.addEventListener("click", e => { const b = e.target.closest(".star"); if (!b) return; fav = fav === b.dataset.port ? "" : b.dataset.port; sv("mnmFavPort", fav); sv("mnmFavBellSet", false); applyFav(); });
+  applyFav();
+  const bells = document.querySelector(".hero .bells"), cmpBtn = document.createElement("button");
+  cmpBtn.type = "button"; cmpBtn.id = "cmpBtn"; cmpBtn.setAttribute("aria-pressed", "false"); cmpBtn.textContent = "Compact view"; bells.appendChild(cmpBtn);
+  const cmp = document.createElement("div"); cmp.className = "cmpcard"; cmp.id = "cmpCard"; cmp.setAttribute("aria-live", "polite");
+  document.querySelector(".hero").appendChild(cmp);
+  const setCmp = on => { document.body.classList.toggle("compact", on); cmpBtn.setAttribute("aria-pressed", on); cmpBtn.textContent = on ? "Full view" : "Compact view"; sv("mnmCompact", on); };
+  cmpBtn.addEventListener("click", () => setCmp(!document.body.classList.contains("compact"))); setCmp(!!ld("mnmCompact", false));
+  function tickCmp(next) {
+    if (!document.body.classList.contains("compact")) return;
+    const port = fav || "Night Harbor", p = BT.PORTS.find(x => x.place === port); let boat = "";
+    if (p) { const g = gh(), deps = BT.BOATS.flatMap(b => [0, 12].map(k => (p.t + BT.BOAT_OFF(b) + k) % 24)).map(H0 => ({ H0, ms: BT.msUntil(H0, g) })).sort((a, b) => a.ms - b.ms)[0];
+      boat = "Next boat from <b>" + esc(port) + "</b>: " + clock(deps.H0) + " game · <span class=\"mono\">" + cd(deps.ms) + "</span> (" + fmt.format(new Date(Date.now() + deps.ms)) + ")"; }
+    const sp = next ? (next.st.up ? "<b>" + esc(next.s.name) + "</b> is up now · ends in <span class=\"mono\">" + cd(next.st.end - Date.now()) + "</span>" : "Next spawn: <b>" + esc(next.s.name) + "</b> in <span class=\"mono\">" + cd(next.st.at - Date.now()) + "</span>") : "";
+    cmp.innerHTML = "<div>" + boat + "</div><div>" + sp + "</div>" + (fav ? "" : '<div style="font-size:14px;opacity:.8">Tip: star your port under Next departures.</div>');
+  }
+
+  const loop = () => { const n = tickSpawns(); drawCal(); tickCmp(n); };
+  loop(); setInterval(loop, 1000);
+}
+</script>
 </body>
 </html>
