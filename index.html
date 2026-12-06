@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dream's M&amp;M Almanac</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -313,7 +314,10 @@ td { padding-block: 10px; }
 .zoneview { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #140e08; opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s linear .28s; }
 .zoneview.on { opacity: 1; visibility: visible; transition: opacity .28s ease; }
 .zstage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
-.zstage img { display: block; width: 100%; height: 100%; box-shadow: none; border-radius: 0; }
+.zstage > img { display: block; width: 100%; height: 100%; box-shadow: none; border-radius: 0; }
+.zfine { position: absolute; inset: 0; pointer-events: none; }
+.zfine img { position: absolute; display: block; max-width: none; box-shadow: none; border-radius: 0; opacity: 0; transition: opacity .25s; }
+.zfine img.in { opacity: 1; }
 .zonechip, .zoneback { position: absolute; z-index: 3; font: 600 14px/1.2 var(--font-body); color: var(--gold); background: rgba(26, 18, 10, .88); border: 1px solid #8c7a52; border-radius: 3px; padding: 7px 11px; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
 .zonechip { left: 8px; bottom: 8px; max-width: calc(100% - 70px); text-align: left; }
 .zoneback { left: 8px; top: 8px; }
@@ -560,7 +564,6 @@ body.tsplit .tsplitb { color: var(--gold); }
     .moonin { display: grid; grid-template-columns: auto 80px minmax(0, 1fr); gap: 6px 8px; align-items: center; }
     .moonin span { font-family: var(--font-sc); font-size: 15px; }
     .tmsg { font-size: 15px; min-height: 1.4em; color: #2e6f7a; }
-    .tcheck output { font-size: 16px; }
     .star { all: unset; cursor: pointer; font-size: 20px; line-height: 1; color: #a8925f; margin-left: 6px; }
     .star[aria-pressed="true"] { color: var(--accent); }
     .star:focus-visible { outline: 2px solid var(--accent); }
@@ -601,11 +604,6 @@ body.tsplit .tsplitb { color: var(--gold); }
         <div class="trow"><button type="button" class="tbtn go" id="mnSave">Save moons</button><button type="button" class="tbtn" id="mnClear">Back to predictions</button><button type="button" class="tbtn" id="lgCopy">Copy all logs</button></div>
         <div class="tmsg" id="mnMsg" aria-live="polite"></div>
         <p class="hint">Saved phases apply to the current moon day. Ice and Great hold at what you logged until you log them again. "Copy all logs" copies your sightings to paste to Claude.</p>
-      </div>
-      <div class="tcard tcheck">
-        <h3>Check against /time</h3>
-        <div class="trow"><input id="tcIn" placeholder="e.g. 7:19 PM" size="10" aria-label="What /time shows in game"><button type="button" class="tbtn" id="tcGo">Compare</button></div>
-        <output id="tcOut" aria-live="polite"></output>
       </div>
     </div>
   </section>
@@ -834,8 +832,9 @@ body.tsplit .tsplitb { color: var(--gold); }
       c.setAttribute("cx", S[k][0]); c.setAttribute("cy", S[k][1]); c.setAttribute("r", cfg.ring); c.setAttribute("class", "mring");
       const t = document.createElementNS(NS, "title"); t.textContent = cfg.names[k]; c.appendChild(t);
       st.appendChild(c);
-      const [lx, ly, anchor] = cfg.labelAt[k];
+      const [lx, ly, anchor, dy] = cfg.labelAt[k];
       const lt = document.createElementNS(NS, "text");
+      if (dy) lt.style.transform = "translate(0, calc(" + dy + "px * var(--k, 1)))"; // offset that shrinks as you zoom in, so the label hugs its island
       lt.setAttribute("x", lx); lt.setAttribute("y", ly); lt.setAttribute("text-anchor", anchor); lt.setAttribute("class", "mlabel");
       lt.textContent = cfg.names[k]; st.appendChild(lt);
     });
@@ -866,37 +865,53 @@ body.tsplit .tsplitb { color: var(--gold); }
         g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
         g.classList.toggle("docked", s.cls === "docked");
         g.querySelector(".hullg").setAttribute("transform", left ? "translate(44 0) scale(-1 1)" : "");
-        boatPos[i] = [x, y, left, s.cls === "docked"];
+        boatPos[i] = [x, y, left, s.cls === "docked", s.pos];
       });
       if (update.onBoats) update.onBoats(boatPos);
     };
     update.boatPos = boatPos;
     update.geom = { pts: cfg.seg.map((sg, i) => (i ? sg.pts.slice(1) : sg.pts)).flat(), stations: S, names: cfg.names, boatScale: cfg.boatScale };
+    const ZS = cfg.zoneSeg || cfg.seg;
+    update.zoneGeom = { pts: ZS.map((sg, i) => (i ? sg.pts.slice(1) : sg.pts)).flat(), stations: cfg.zoneStations || S, names: cfg.names, boatScale: cfg.boatScale,
+      point: pos => { const p = Math.max(0, Math.min(1, pos)), sg = ZS.find(x => p <= x.b) || ZS[ZS.length - 1]; return along(sg.pts, (p - sg.a) / (sg.b - sg.a)); } };
     update.setZoom = k => {
       rings.forEach(c => c.setAttribute("r", (cfg.ring * k).toFixed(2)));
       ships.forEach(s => s.setAttribute("transform", "scale(" + (cfg.boatScale * k).toFixed(3) + ") translate(-22 -30)"));
     };
     return update;
   }
-  const SURF = { kb: [663.7, 89.8], zl: [100, 258], pi: [250, 425], nh: [1150.1, 840.2] }; // KB: middle dock; NH: middle pier of the east group (wiki Boats page dock maps)
-  const DEEP = { ud: [90, 1065], av: [694, 312] };
+  const ZSURF = { kb: [663.7, 89.8], zl: [135, 310], pi: [244.9, 419.5], nh: [1150.1, 840.2] }; // on the zone maps
+  const SURF = { ...ZSURF, zl: [175, 398] }; // on the world map art // KB: middle dock; NH: middle pier of the east group; ZL: south-west pier; PI: north-west pier (MnM Atlas dock markers)
+  const DEEP = { ud: [82.9, 1053], av: [694, 312] }; // Underdocks: north-west pier of the citadel (MnM Atlas "Boat to Ail'Vorith")
   const MAPS = [
     makeMap({
       route: "surface", ring: 11, boatScale: 2.2, dockFacesLeft: true,
       ids: { stations: "mapstations", route: "maproute", boats: "mapboats" },
       stations: SURF,
       names: { kb: "Keeper's Bight (Docks of Penshaw)", zl: "Zaedin's Landing", pi: "Player Island", nh: "Night Harbor" },
-      labelAt: { kb: [662, 70, "start"], zl: [18, 232, "start"], pi: [270, 452, "start"], nh: [1128, 872, "middle"] },
-      seg: [
-        { a: 0, b: .4, pts: [SURF.kb, [653.8,91.6],[638.7,93.2],[619.8,95.3], [615,112],[540,140],[440,175],[330,210],[220,240],[150,252], SURF.zl] },
-        { a: .4, b: .6, pts: [SURF.zl, [110,300],[150,350],[205,375],[240,410], SURF.pi] },
-        // Night Harbor -> Player Island is split where the boat enters each zone, timed in game (from the 5 PM departure:
-        // Shaded Dunes after 2:25 real time, Fallen Pass 5:20, Shallow Shoals 9:35 = 16%, 36% and 64% of the 5-hour run)
-        { a: 0.6, b: 0.744, pts: [SURF.pi,[320,430],[395,445],[418,490],[410,535],[408,550]] },
-        { a: 0.744, b: 0.804, pts: [[408,550],[405,580],[410,628],[418,668],[432,710],[480,742],[545,765],[610,792],[624,797]] },
+      labelAt: { kb: [662, 70, "start"], zl: [176, 398, "middle", -68], pi: [262, 440, "start"], nh: [1128, 872, "middle"] },
+      seg: [ // drawn to match the world map art (Zaedin's Landing is the island pair south of its old spot); routed around its islands
+        { a: 0, b: .4, pts: [SURF.kb, [653.8,91.6],[638.7,93.2],[619.8,95.3], [615,112],[540,140],[440,175],[225,222],[208,373],[198,396],[192,402],[179,402], SURF.zl] },
+        { a: .4, b: .6, pts: [SURF.zl, [188,406], SURF.pi] },
+        { a: 0.6, b: 0.744, pts: [SURF.pi,[268,447],[421.5,702]] },
+        { a: 0.744, b: 0.804, pts: [[421.5,702],[432,710],[480,742],[545,765],[610,792],[624,797]] },
         { a: 0.804, b: 0.858, pts: [[624,797],[680,815],[722,840],[738,882],[765,920],[830,936],[900,934],[901,934]] },
         { a: 0.858, b: 0.936, pts: [[901,934],[960,910],[1020,884],[1066,865]] },
         { a: 0.936, b: 1, pts: [[1066,865],[1075,861],[1130.7,856.6],[1142.7,850.9],[1147.9,845.3],SURF.nh] }
+      ],
+      // Zone maps use their own, accurate geometry (docks placed on the MnM Atlas zone maps; route routed around every island there).
+      // The route map above uses the world map art, whose islands are drawn in slightly different places.
+      zoneStations: ZSURF,
+      zoneSeg: [
+        { a: 0, b: .4, pts: [ZSURF.kb, [653.8,91.6],[638.7,93.2],[619.8,95.3], [615,112],[540,140],[440,175],[350.1,186.0],[321.0,176.6],[135.9,263.7],[126.4,292.8],[130.2,304.8],[132.7,306.7], ZSURF.zl] }, // Shallow Shoals legs routed around every island (pathfinding on the Atlas map)
+        { a: .4, b: .6, pts: [ZSURF.zl, [151.7,349.7],[199.1,390.1],[230.0,404.6], ZSURF.pi] },
+        // Night Harbor -> Player Island is split where the boat enters each zone, timed in game (from the 5 PM departure:
+        // Shaded Dunes after 2:25 real time, Fallen Pass 5:20, Shallow Shoals 9:35 = 16%, 36% and 64% of the 5-hour run)
+        { a: 0.6, b: 0.744, pts: [ZSURF.pi,[240.1,435.6],[261.6,461.5],[300.2,471.6],[347.5,448.9],[357.3,437.5],[395,445],[418,490],[410,535],[408,550]] },
+        { a: 0.744, b: 0.804, pts: [[408,550],[405,580],[410,628],[418,668],[432,710],[480,742],[545,765],[610,792],[624,797]] },
+        { a: 0.804, b: 0.858, pts: [[624,797],[680,815],[722,840],[738,882],[765,920],[830,936],[900,934],[901,934]] },
+        { a: 0.858, b: 0.936, pts: [[901,934],[960,910],[1020,884],[1066,865]] },
+        { a: 0.936, b: 1, pts: [[1066,865],[1075,861],[1130.7,856.6],[1142.7,850.9],[1147.9,845.3],ZSURF.nh] }
       ]
     }),
     makeMap({
@@ -906,7 +921,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       names: { ud: "Underdocks (Deep River Transport)", av: "Ail'Vorith docks" },
       labelAt: { ud: [108, 1072, "start"], av: [694, 340, "middle"] },
       seg: [
-        { a: 0, b: .25, pts: [DEEP.ud, [75,1045],[55,1020],[30,995]] },
+        { a: 0, b: .25, pts: [DEEP.ud, [76.5,1046.4],[70.6,1038.9],[65.6,1030.6],[61.5,1021.4],[56.9,1012.3],[50.7,1003.1],[44.9,999.8],[37.4,995.6],[30,995]] },
         { a: .25, b: .5, pts: [[30,995],[17,970],[25,945],[55,935],[70,905],[85,875],[110,855],[125,845],[150,820],[160,795],[190,790],[240,787],[280,784],[300,784],[305,784],[316,781],[328,774],[339,771],[343,767],[347,761],[348,752],[349,749],[360,735],[365,727],[367,720],[368,708],[372,696],[373,684],[375,674],[374,667],[375,663],[379,651],[388,637],[390,634]] },
         { a: .5, b: .75, pts: [[390,634],[390,612],[390,587],[393,568],[404,552],[420,540],[440,480],[455,435],[465,390],[458,345],[440,310],[435,280],[440,255],[460,240],[495,232],[528,226],[560,221],[588,228],[630,225],[660,226]] },
         { a: .75, b: 1, pts: [[660,226],[680,232],[688,250],[684,275],[690,300], DEEP.av] }
@@ -931,13 +946,18 @@ body.tsplit .tsplitb { color: var(--gold); }
     const bIn = box.querySelector('[data-z="in"]'), bOut = box.querySelector('[data-z="out"]');
     const zv = box.querySelector(".zoneview"), zStage = zv.querySelector(".zstage"), zImg = zStage.querySelector("img");
     const chip = box.querySelector(".zonechip"), back = box.querySelector(".zoneback"), zname = box.querySelector(".zonename");
-    const MAX = 4;
+    const MAX = 4, MAXZ = 7; // zone maps are high resolution (maps/*.webp), so they zoom further
+    // Full-detail map pieces (1024 px squares at MnM Atlas's highest zoom) in maps/<zone>/<col>_<row>.webp,
+    // loaded only for the part on screen once you zoom past what the single zone image holds.
+    const ZONE_FINE = { "shallow-shoals": [6976, 14784], "keepers-bight": [6528, 8064], "shaded-dunes": [7082, 5582], "sungreet-strand": [6812, 9362], "vale-of-zintar": [8640, 9728] };
+    const zoneMax = () => { const f = ZONE_FINE[openId], [sw] = Z.size(); const w = atlasOK && ATLAS_Z[openId] ? atlasFull(openId) : f ? f[0] : (zImg.naturalWidth || Z.iw); return Math.max(MAXZ, Math.min(40, w / sw * 1.5)); };
+    const mx = v => v === Z ? zoneMax() : MAX;
     const R = { stage: box.querySelector(".mapstage"), z: 1, tx: 0, ty: 0, size: () => [box.clientWidth, box.clientHeight] };
     const Z = { stage: zStage, z: 1, tx: 0, ty: 0, iw: 1, ih: 1,
       size() { const W = box.clientWidth, H = box.clientHeight, k = Math.min(W / this.iw, H / this.ih); return [this.iw * k, this.ih * k]; } };
     let V = R, here = null, openId = null, push = 0, pushT = 0;
     const clampV = v => {
-      v.z = Math.min(MAX, Math.max(1, v.z));
+      v.z = Math.min(mx(v), Math.max(1, v.z));
       const W = box.clientWidth, H = box.clientHeight, [sw, sh] = v.size(), cw = sw * v.z, ch = sh * v.z;
       v.tx = cw <= W + .5 ? (W - cw) / 2 : Math.min(0, Math.max(W - cw, v.tx));
       v.ty = ch <= H + .5 ? (H - ch) / 2 : Math.min(0, Math.max(H - ch, v.ty));
@@ -972,8 +992,18 @@ body.tsplit .tsplitb { color: var(--gold); }
     };
     const apply = anim => {
       clampV(V);
-      V.stage.style.transition = anim ? "transform .22s ease-out" : "none";
-      V.stage.style.transform = "translate(" + V.tx + "px," + V.ty + "px) scale(" + V.z + ")";
+      if (V === Z) {
+        // Zone maps: size the stage to the zoomed size instead of scaling it with a CSS transform, so the browser
+        // draws the high-resolution map at full sharpness (a scaled layer can stay blurry after zooming).
+        const [sw, sh] = Z.size();
+        V.stage.style.transition = "none";
+        V.stage.style.width = sw * V.z + "px"; V.stage.style.height = sh * V.z + "px";
+        V.stage.style.transform = "translate(" + V.tx + "px," + V.ty + "px)";
+        fineUpdate();
+      } else {
+        V.stage.style.transition = anim ? "transform .22s ease-out" : "none";
+        V.stage.style.transform = "translate(" + V.tx + "px," + V.ty + "px) scale(" + V.z + ")";
+      }
       if (V === R) {
         const k = Math.pow(R.z, -0.8);
         box.style.setProperty("--k", k.toFixed(4));
@@ -984,14 +1014,75 @@ body.tsplit .tsplitb { color: var(--gold); }
       } else zoneScale();
       box.classList.toggle("zoomed", V.z > 1.001);
       lv.textContent = (Math.round(V.z * 10) / 10) + "\u00d7";
-      bIn.disabled = V.z >= MAX - .001 && !(V === R && here);
+      bIn.disabled = V.z >= mx(V) - .001 && !(V === R && here);
       bOut.disabled = V === R && V.z <= 1.001;
       clearTimeout(linkT); linkT = setTimeout(updLink, 120);
+    };
+    // ---- Zone map detail ----
+    // Preferred: MnM Atlas's own map tiles (www.mnmatlas.com), loaded straight from the Atlas at whatever zoom level fits,
+    // like the Atlas itself does. Where the page may not load images from other sites (the claude.ai copy), it falls back
+    // to the copies saved beside it: maps/<zone>.webp, and maps/<zone>/<col>_<row>.webp pieces for ZONE_FINE zones.
+    const ATLAS = "https://www.mnmatlas.com/";
+    const ATLAS_Z = { // tile path, revision, size at coordinate zoom cz, coordinate zoom, highest tile zoom, [frame x, y, w, h]
+      "night-harbor": ["night-harbor-v2", "v2", 3072, 2688, 4, 5, [192, 352, 2880, 2336]],
+      "fallen-pass": ["fallen-pass", "v11", 4320, 3968, 5, 5], "shaded-dunes": ["shaded-dunes", "v1", 7082, 5582, 6, 6],
+      "sungreet-strand": ["sungreet-strand", "v1", 6812, 9362, 6, 6], "glass-flats": ["glass-flats", "v1", 10812, 7856, 6, 6],
+      "vale-of-zintar": ["vale-of-zintar", "v3", 8640, 9728, 6, 6], "shallow-shoals": ["shallow-shoals", "v1", 6976, 14784, 6, 6],
+      "keepers-bight": ["keepers-bight", "v1", 6528, 8064, 6, 6], "scarwood": ["scarwood", "v1", 10880, 6464, 6, 6],
+      "great-cavern-sea": ["great-cavern-sea", "v2", 7744, 10368, 6, 6], "ail-vorith": ["ail-vorith", "v3", 7424, 8192, 5, 5],
+      "caves-of-irem": ["caves-of-irem", "v1", 8064, 10112, 6, 6], "underdocks": ["underdocks/lower", "v3", 6144, 6496, 5, 5]
+    };
+    let atlasOK = null; // null: still checking; true: Atlas tiles load here; false: use the saved maps
+    { const t = new Image(); t.referrerPolicy = "no-referrer"; t.onload = () => { if (atlasOK === null) atlasOK = t.naturalWidth > 0; if (V === Z) apply(false); }; t.onerror = () => { atlasOK = false; if (V === Z) apply(false); };
+      t.src = ATLAS + "assets/tiles/world/0/0/0.webp?v=v6"; setTimeout(() => { if (atlasOK === null) atlasOK = false; }, 8000); }
+    const atlasFull = id => { const a = ATLAS_Z[id]; if (!a) return 0; const fr = a[6] || [0, 0, a[2], a[3]]; return fr[2] * 2 ** (a[5] - a[4]); };
+    let fineEl = null, fineId = null, atlasGood = 0, atlasBad = 0; const fineBad = new Set();
+    const fineUpdate = () => {
+      if (!fineEl) { fineEl = document.createElement("div"); fineEl.className = "zfine"; zStage.insertBefore(fineEl, zStage.querySelector(".zsvg")); }
+      if (fineId !== openId) { fineEl.innerHTML = ""; fineId = openId; }
+      const [sw, sh] = Z.size(), cw = sw * Z.z, ch = sh * Z.z, W = box.clientWidth, H = box.clientHeight, pad = 0.15;
+      const vx0 = (-Z.tx - pad * W) / cw, vx1 = (W * (1 + pad) - Z.tx) / cw, vy0 = (-Z.ty - pad * H) / ch, vy1 = (H * (1 + pad) - Z.ty) / ch; // visible part (+15% margin), 0..1
+      const layer = name => { let L = fineEl.querySelector('[data-l="' + name + '"]'); if (!L) { L = document.createElement("div"); L.dataset.l = name; L.className = "zfine"; fineEl.appendChild(L); } return L; };
+      const place = (L, key, src, l, t, w, h) => { // l, t, w, h as fractions of the zone image
+        if (fineBad.has(src) || L.querySelector('[data-k="' + key + '"]')) return;
+        const im = document.createElement("img"); im.dataset.k = key; im.alt = ""; im.decoding = "async";
+        im.style.left = l * 100 + "%"; im.style.top = t * 100 + "%"; im.style.width = "calc(" + w * 100 + "% + 1px)"; im.style.height = "calc(" + h * 100 + "% + 1px)";
+        im.onload = () => { im.classList.add("in"); if (src.startsWith(ATLAS)) atlasGood++; };
+        im.onerror = () => { fineBad.add(src); im.remove();
+          // the Atlas refused its tiles here (blocked site, hotlink protection, offline): switch to the saved maps
+          if (src.startsWith(ATLAS) && ++atlasBad >= 3 && !atlasGood) { atlasOK = false; if (V === Z) apply(false); } };
+        if (src.startsWith(ATLAS)) im.referrerPolicy = "no-referrer";
+        im.src = src; L.appendChild(im);
+      };
+      const a = ATLAS_Z[openId];
+      if (atlasOK && a) {
+        const [tp, rev, , , cz, nz] = a, fr = a[6] || [0, 0, a[2], a[3]], dpr = Math.min(2, window.devicePixelRatio || 1);
+        let z = 0; while (z < nz && fr[2] * 2 ** (z - cz) < cw * dpr) z++;
+        [...fineEl.children].forEach(L => { L.hidden = +L.dataset.l > z; });
+        if (fr[2] * 2 ** (z - cz) <= (zImg.naturalWidth || Z.iw) * 1.05) return; // the built-in image is already this sharp
+        const L = layer(z), k = 2 ** (z - cz), T = 256 / k; // one tile, in coordinate-zoom units
+        const tx0 = Math.max(0, Math.floor((fr[0] + vx0 * fr[2]) / T)), tx1 = Math.floor((fr[0] + Math.min(1, vx1) * fr[2] - 1e-6) / T);
+        const ty0 = Math.max(0, Math.floor((fr[1] + vy0 * fr[3]) / T)), ty1 = Math.floor((fr[1] + Math.min(1, vy1) * fr[3] - 1e-6) / T);
+        for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+          if (tx * T >= a[2] || ty * T >= a[3]) continue; const w = T, h = T; // Atlas edge tiles are full 256 px squares; the stage clips the overhang
+          place(L, tx + "_" + ty, ATLAS + "assets/tiles/" + tp + "/" + z + "/" + tx + "/" + ty + ".webp?v=" + rev,
+            (tx * T - fr[0]) / fr[2], (ty * T - fr[1]) / fr[3], w / fr[2], h / fr[3]);
+        }
+        return;
+      }
+      const f = ZONE_FINE[openId];
+      [...fineEl.children].forEach(L => { L.hidden = L.dataset.l !== "saved" || !f || cw < (zImg.naturalWidth || Z.iw) * 0.9; });
+      if (!f || cw < (zImg.naturalWidth || Z.iw) * 0.9) return;
+      const L = layer("saved"), [FW, FH] = f, C = 1024;
+      for (let cy = Math.max(0, Math.floor(vy0 * FH / C)); cy * C < Math.min(1, vy1) * FH; cy++) for (let cx = Math.max(0, Math.floor(vx0 * FW / C)); cx * C < Math.min(1, vx1) * FW; cx++)
+        place(L, cx + "_" + cy, "maps/" + openId + "/" + cx + "_" + cy + ".webp", cx * C / FW, cy * C / FH, Math.min(C, FW - cx * C) / FW, Math.min(C, FH - cy * C) / FH);
     };
     const openZone = id => {
       if (!id || !ZONE_IMG[id]) return;
       const [iw, ih, src] = ZONE_IMG[id];
-      if (openId !== id) { zImg.src = src; zImg.alt = "Detailed map of " + ZONE_POLY[id].name; }
+      if (openId !== id) { zImg.src = src; zImg.alt = "Detailed map of " + ZONE_POLY[id].name;
+        // swap in the high-resolution map (from MnM Atlas tiles) once it loads; the small built-in one shows meanwhile
+        const hi = new Image(); hi.decoding = "async"; hi.onload = () => { if (openId === id) { zImg.src = hi.src; if (V === Z) apply(false); } }; hi.src = "maps/" + id + ".webp"; }
       openId = id; Z.iw = iw; Z.ih = ih; Z.z = 1;
       const [sw, sh] = Z.size(); zStage.style.width = sw + "px"; zStage.style.height = sh + "px";
       V = Z; buildOverlay(id); chip.hidden = true; back.hidden = false; zname.hidden = false; zname.textContent = ZONE_POLY[id].name;
@@ -1001,7 +1092,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     const NS2 = "http://www.w3.org/2000/svg", zsvg = zStage.querySelector(".zsvg");
     let zBoats = [], zXY = null;
     const buildOverlay = id => {
-      const xf = ZONE_XF[id], G = mapUpdate.geom;
+      const xf = ZONE_XF[id], G = mapUpdate.zoneGeom || mapUpdate.geom;
       zsvg.innerHTML = ""; zBoats = []; zXY = null;
       zsvg.setAttribute("viewBox", "0 0 " + Z.iw + " " + Z.ih);
       if (!xf) return;
@@ -1027,7 +1118,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       if (!zXY || V !== Z) return;
       pos.forEach((p, i) => {
         const g = zBoats[i]; if (!g || !p) return;
-        const [x, y] = zXY([p[0], p[1]]);
+        const zg = mapUpdate.zoneGeom, [x, y] = zXY(zg && p[4] != null ? zg.point(p[4]) : [p[0], p[1]]);
         g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
         g.classList.toggle("docked", p[3]);
         g.querySelector(".hullg").setAttribute("transform", p[2] ? "translate(44 0) scale(-1 1)" : "");
@@ -1051,7 +1142,7 @@ body.tsplit .tsplitb { color: var(--gold); }
       push = 0; apply(false); updLink();
     };
     const zoomAt = (nz, cx, cy, anim) => {
-      nz = Math.min(MAX, Math.max(1, nz));
+      nz = Math.min(mx(V), Math.max(1, nz));
       V.tx = cx - (cx - V.tx) * nz / V.z; V.ty = cy - (cy - V.ty) * nz / V.z; V.z = nz;
       apply(anim);
     };
@@ -1072,7 +1163,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     box.addEventListener("dblclick", e => {
       const [x, y] = rel(e);
       if (V === R && R.z >= MAX - .01) { if (here) openZone(here); else { R.z = 1; apply(true); } }
-      else if (V === Z && Z.z >= MAX - .01) { Z.z = 1; apply(true); }
+      else if (V === Z && Z.z >= zoneMax() - .01) { Z.z = 1; apply(true); }
       else zoomAt(V.z * 2, x, y, true);
     });
     // Wheel: zoom at the pointer. Pushing past full zoom opens the zone map; pulling back out of a zone map returns to the route.
@@ -1116,7 +1207,7 @@ body.tsplit .tsplitb { color: var(--gold); }
         const [p, q] = a;
         const d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
         g.raw = g.z * d / g.d;
-        const nz = Math.min(MAX, Math.max(1, g.raw));
+        const nz = Math.min(mx(V), Math.max(1, g.raw));
         V.tx = m[0] - (g.m[0] - g.tx) * nz / g.z; V.ty = m[1] - (g.m[1] - g.ty) * nz / g.z; V.z = nz;
         apply(false);
       } else if (!g.pinch && V.z > 1.001) {
@@ -1139,7 +1230,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     box.addEventListener("pointercancel", end);
     box.addEventListener("dragstart", e => e.preventDefault());
     window.addEventListener("resize", () => {
-      if (V === Z) { const [sw, sh] = Z.size(); zStage.style.width = sw + "px"; zStage.style.height = sh + "px"; }
+      if (V === Z) { const [sw, sh] = Z.size(); zStage.style.width = sw * Z.z + "px"; zStage.style.height = sh * Z.z + "px"; }
       apply(false);
     });
     apply(false); updLink();
@@ -1300,6 +1391,8 @@ body.tsplit .tsplitb { color: var(--gold); }
   //   ~33% crescent on 14 Nov). Ice set to full.
   //   11:57 AM 6 Dec (5 Dec moon day): Gold full (as predicted), Great ~42% lit, Ice a ~31% crescent, lit on opposite sides.
   //   The camera was tilted, so which way each is heading is a guess: Great waning after its full spell (.776), Ice waxing (.19).
+  //   7:28 PM 6 Dec (6 Dec moon day): Gold full (as predicted), Ice ~35% (up from ~31%) and Great ~36% (down from ~42%):
+  //   both moving the way guessed, so Ice is waxing and Great waning. Ice set to .2015, Great to .795.
   // "p" is each moon's phase on the moon day that began 25 Oct; the step sizes are estimates from one change each.
   const MOON_DAY0 = Date.UTC(2026, 10, 4, 1, 5); // 12:05 PM AEDT, 4 Nov 2026 (daily change time; anchored to the 12:29 PM 4 Nov shot)
   const MOON_EPOCH = MOON_DAY0;
@@ -1307,9 +1400,9 @@ body.tsplit .tsplitb { color: var(--gold); }
   const craterSet = (seed, count) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     return Array.from({ length: count }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * .8; return [Math.cos(a) * d, Math.sin(a) * d, .05 + r() * .15]; }); };
   const MOONS = [
-    { name: "Ice moon",   phase0: .19, step: 0,  rise: 18.47, bb: .62, bl: .5, bs: .09, min: 11, tilt: 0,
+    { name: "Ice moon",   phase0: .2015, step: 0,  rise: 18.47, bb: .62, bl: .5, bs: .09, min: 11, tilt: 0,
       lit: [222, 252, 255], edge: [130, 220, 236], dark: [22, 28, 38], darkA: .85, glow: [130, 225, 240], crater: [90, 170, 195], craters: craterSet(11, 16) },
-    { name: "Great moon", phase0: .776, step: 0, rise: 10.67, bb: .78, bl: .42, bs: .16, min: 18, tilt: -.05,
+    { name: "Great moon", phase0: .795, step: 0, rise: 10.67, bb: .78, bl: .42, bs: .16, min: 18, tilt: -.05,
       lit: [242, 246, 252], edge: [184, 198, 222], dark: [28, 32, 42], darkA: .92, glow: [200, 215, 245], crater: [125, 135, 160], craters: craterSet(5, 22) },
     { name: "Gold moon",  phase0: .50, step: 0, thin0: -9 /* a thin-crescent day: 26 Oct = 9 days before MOON_DAY0 */, thinEvery: [19, 3] /* 3 loops per 19 days */, around: [.795, .075, .185] /* day before, thin day, day after; full otherwise */, rise: 4.67, bb: .66, bl: .45, bs: .05, min: 7, tilt: -.06,
       lit: [255, 246, 212], edge: [232, 200, 128], dark: [40, 34, 30], darkA: .12, glow: [255, 222, 140], crater: [195, 165, 95], craters: craterSet(23, 6) }
@@ -2254,6 +2347,24 @@ body.tsplit .tsplitb { color: var(--gold); }
 
 <style>
 .hero .real.selam-next { color: #bfe9ee; }
+#spawnPops { position: fixed; z-index: 120; top: 16px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); display: grid; gap: 8px; pointer-events: none; }
+#spawnPops > * { pointer-events: auto; }
+#spawnPops #selamPop { position: relative; top: auto; left: auto; width: auto; transform: translateY(-16px); opacity: 0; transition: transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .3s; }
+#spawnPops #selamPop.show { transform: none; opacity: 1; }
+#spawnPops #selamPop[hidden] { display: none; }
+.spop { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; border-radius: 4px; color: #f3ecff;
+  background: linear-gradient(160deg, var(--pa, #2a1840), var(--pb, #120a1e)); border: 1px solid var(--pc, #b98cf0);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 26px var(--pg, rgba(185, 140, 240, .45)), 0 10px 30px rgba(0, 0, 0, .6);
+  transform: translateY(-16px); opacity: 0; transition: transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .3s; }
+.spop.show { transform: none; opacity: 1; }
+.spop svg { width: 56px; height: 56px; animation: selamFloat 3s ease-in-out infinite; filter: drop-shadow(0 0 8px var(--pc, #b98cf0)); }
+.spop h4 { margin: 0 0 2px; font: 700 19px/1.15 var(--font-sc); color: #fff; }
+.spop p { margin: 0; font: 15px/1.35 var(--font-body); color: #ddd2f0; }
+.spop p b { color: #fff; }
+.spop button { all: unset; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; font: 22px/1 var(--font-body); color: #ddd2f0; border-radius: 3px; }
+.spop button:hover, .spop button:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; outline: 1px solid var(--pc, #b98cf0); }
+.spop.sea { --pa: #10303a; --pb: #08161e; --pc: #5fd1b5; --pg: rgba(95, 209, 181, .45); }
+@media (prefers-reduced-motion: reduce) { .spop, .spop svg, #spawnPops #selamPop { transition: none; animation: none; } }
 #selamPop { position: fixed; z-index: 120; top: 16px; left: 50%; transform: translate(-50%, -140%); width: min(440px, calc(100vw - 24px));
   display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px;
   background: linear-gradient(160deg, rgba(18, 34, 44, .96), rgba(10, 16, 26, .97)); color: #e6f7f9; border: 1px solid #7fd3dc; border-radius: 4px;
@@ -2315,7 +2426,7 @@ body.tsplit .tsplitb { color: var(--gold); }
 </script>
 <div id="spawnToast" role="status" hidden><div id="spawnToastTxt"></div><button type="button" id="spawnToastX" aria-label="Dismiss">&times;</button></div>
 <script>
-/* ---- Planner: timed spawns, alerts, moon calendar, sighting logs, /time check, favourite port, compact view ---- */
+/* ---- Planner: timed spawns, alerts, moon calendar, sighting logs, favourite port, compact view ---- */
 {
   const $ = id => document.getElementById(id);
   const H = 180000, DAY = 86400000;
@@ -2360,6 +2471,27 @@ body.tsplit .tsplitb { color: var(--gold); }
   const fired = {};
   function notify(s, txt) { A.play(spSound.value); toast("<b>" + esc(s.name) + "</b> · " + esc(txt));
     try { if (window.Notification && Notification.permission === "granted") new Notification(s.name, { body: txt }); } catch (e) {} }
+  /* Selam-style pop-ups for the other timed named spawns (shown while each is up; × hides it until its next spawn) */
+  const pops = document.createElement("div"); pops.id = "spawnPops"; pops.setAttribute("aria-live", "polite"); document.body.appendChild(pops);
+  { const sp = document.getElementById("selamPop"); if (sp) pops.appendChild(sp); }
+  const ICON = {
+    fae: '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 30C20 12 6 10 8 22c1 7 10 10 20 8z" fill="#d9b8ff" fill-opacity=".85"/><path d="M28 30c8-18 22-20 20-8-1 7-10 10-20 8z" fill="#d9b8ff" fill-opacity=".85"/><path d="M28 31c-6 6-14 14-8 17 4 2 7-6 8-17zM28 31c6 6 14 14 8 17-4 2-7-6-8-17z" fill="#b98cf0" fill-opacity=".8"/><ellipse cx="28" cy="31" rx="2.6" ry="9" fill="#fff4ff"/><circle cx="28" cy="20" r="3.2" fill="#fff4ff"/><circle cx="14" cy="10" r="1.4" fill="#fff"/><circle cx="44" cy="44" r="1.2" fill="#fff"/></svg>',
+    sea: '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M8 40c6-4 10-4 16 0s10 4 16 0 8-4 8-4" fill="none" stroke="#7fe3cb" stroke-width="3" stroke-linecap="round"/><path d="M14 36C16 22 26 10 40 8c-6 6-8 14-6 26z" fill="#5fd1b5" fill-opacity=".9"/><path d="M8 48c6-4 10-4 16 0s10 4 16 0 8-4 8-4" fill="none" stroke="#5fd1b5" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="16" r="2" fill="#08161e"/></svg>'
+  };
+  const POPS = { twisted: { kind: "fae", ends: "3 AM" }, warped: { kind: "fae", ends: "4 AM" }, skizzak: { kind: "sea", ends: "10 PM" } };
+  const popEls = {}, popOff = {};
+  function tickPops(now) {
+    SPAWNS.forEach(s => { const cfg = POPS[s.id]; if (!cfg) return; const st = s.st(now);
+      let el = popEls[s.id];
+      if (st.up && popOff[s.id] !== st.at) {
+        if (!el) { el = popEls[s.id] = document.createElement("div"); el.className = "spop" + (cfg.kind === "sea" ? " sea" : ""); el.setAttribute("role", "status");
+          el.innerHTML = ICON[cfg.kind] + '<div><h4>' + esc(s.name.replace(/^a /, "A ")) + ' is up</h4><p></p></div><button type="button" aria-label="Dismiss">&times;</button>';
+          el.querySelector("button").addEventListener("click", () => { popOff[s.id] = s.st(Date.now()).at; el.classList.remove("show"); setTimeout(() => { el.remove(); delete popEls[s.id]; }, 450); });
+          pops.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show"))); }
+        el.querySelector("p").innerHTML = esc(s.zone) + " · gone at " + cfg.ends + " game in <b class=\"mono\">" + cd(st.end - now) + "</b> (" + fmt.format(new Date(st.end)) + ")";
+      } else if (el) { el.classList.remove("show"); delete popEls[s.id]; setTimeout(() => el.remove(), 450); }
+    });
+  }
   function tickSpawns() {
     const now = Date.now(), warn = (+$("spWarn").value || 0) * 60000;
     const rows = SPAWNS.map(s => ({ s, st: s.st(now) })).sort((a, b) => (a.st.up ? -1 : 0) - (b.st.up ? -1 : 0) || a.st.at - b.st.at);
@@ -2447,14 +2579,6 @@ body.tsplit .tsplitb { color: var(--gold); }
     try { await navigator.clipboard.writeText(txt); $("mnMsg").textContent = "Copied. Paste it to Claude to make your sightings permanent."; } catch (e) { $("mnMsg").textContent = txt; }
   });
 
-  /* /time check */
-  $("tcGo").addEventListener("click", () => { const v = parseClock($("tcIn").value), out = $("tcOut");
-    if (v == null) { out.textContent = "Type the time /time shows, like 7:19 PM."; return; }
-    let d = ((v - gh()) % 24 + 36) % 24 - 12; const gm = Math.round(d * 60), rs = Math.round(d * 180);
-    out.textContent = Math.abs(gm) <= 2 ? "In step: the page matches the game to within " + Math.max(1, Math.abs(gm)) + " game minute" + (Math.abs(gm) === 1 ? "" : "s") + "."
-      : "The game is " + Math.abs(gm) + " game minutes " + (gm > 0 ? "ahead of" : "behind") + " this page (about " + Math.abs(rs) + " real seconds). Check your computer's clock is set automatically."; });
-  $("tcIn").addEventListener("keydown", e => { if (e.key === "Enter") $("tcGo").click(); });
-
   /* favourite port + compact view */
   const board = $("board"); let fav = ld("mnmFavPort", "");
   board.closest(".panel").classList.add("boardp");
@@ -2479,7 +2603,7 @@ body.tsplit .tsplitb { color: var(--gold); }
     cmp.innerHTML = "<div>" + boat + "</div><div>" + sp + "</div>" + (fav ? "" : '<div style="font-size:14px;opacity:.8">Tip: star your port under Next departures.</div>');
   }
 
-  const loop = () => { const n = tickSpawns(); drawCal(); tickCmp(n); };
+  const loop = () => { const n = tickSpawns(); tickPops(Date.now()); drawCal(); tickCmp(n); };
   loop(); setInterval(loop, 1000);
 }
 </script>
