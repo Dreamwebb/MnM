@@ -239,6 +239,16 @@ th, td { border-top-color: rgba(120, 95, 55, .35); }
 /* ---- Larger text inside panels ---- */
 .panel:not(.hero) { font-size: 17px; }
 .panel h2 { font-size: clamp(26px, 4vw, 31px); }
+/* next boat banner */
+/* collapsible sections */
+.foldbtn { all: unset; cursor: pointer; float: right; margin-top: 4px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; color: var(--accent); font: 22px/1 var(--font-body); transition: transform .2s; }
+.foldbtn:hover { background: rgba(154, 59, 14, .1); } .foldbtn:focus-visible { outline: 2px solid var(--accent); }
+.panel.fold .foldbtn { transform: rotate(-90deg); }
+.panel.fold > *:not(h2):not(style) { display: none !important; }
+.panel.fold { padding-bottom: 8px; }
+.panel.fold h2 { margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .foldbtn { transition: none; } }
+
 th { font-size: 16px; }
 td { padding-block: 10px; }
 .status { font-size: 19px; }
@@ -670,21 +680,23 @@ body.tsplit .tsplitb { color: var(--gold); }
       // Shaded Dunes 2:25, Fallen Pass 5:20, Shallow Shoals 9:35 real time (16%, 36% and 64% of the 5-hour run to Player Island)
       zones: [{name:"Keeper's Bight", from:0, to:.1, hide:true}, {name:"Shallow Shoals", from:.1, to:.744}, {name:"Fallen Pass", from:.744, to:.858, low:true, small:true}, {name:"Shaded Dunes", from:.858, to:.936, small:true}, {name:"Night Harbor", from:.936, to:1, hide:true}],
       events: [
+        // 8 Dec 2026 (seen in game): the boat docked at Night Harbor at 3:49 PM and left at 4:17 PM game, about 1:17 later than
+        // the wiki's 2 PM / 3 PM, so the whole surface schedule is moved 1:17 later (the stops seen on 6 Dec keep their spacing).
         // KB 8 PM -> Zaedin's Landing 10 PM -> Player Island 11 PM -> NH 2 AM; NH 3 AM -> Player Island 5 AM -> Zaedin's Landing 6 AM -> KB 8 AM.
         // The wiki lists KB arrive and depart at the same hour; the boat docks about 1.5 real minutes, so it is shown arriving half a game hour early.
-        {t:7.5, kind:"arrive", place:"Keeper's Bight", pos:0, leg:"dock"},
-        {t:8,  kind:"depart", place:"Keeper's Bight", pos:0, leg:"out"},
-        {t:10, kind:"call",   place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"out"},
-        {t:11, kind:"call",   place:"Player Island, Shallow Shoals", pos:.6, leg:"out"},
-        {t:14, kind:"arrive", place:"Night Harbor", pos:1, leg:"dock"},
-        {t:15, kind:"depart", place:"Night Harbor", pos:1, leg:"back"},
-        // seen in game (6 Dec 2026): after the 3 PM Night Harbor departure the boat zoned into Fallen Pass at 4:05 PM game
-        {t:16.0834, kind:"zone", place:"Fallen Pass", pos:.858, leg:"back"},
-        // ...and left Fallen Pass for Shallow Shoals at 4:55 PM game (the boat no longer passes through Vale of Zintar)
-        {t:16.9167, kind:"zone", place:"Shallow Shoals", pos:.744, leg:"back"},
-        // seen in game (6 Dec 2026): reached Player Island at 5:50 PM and Zaedin's Landing at 6:40 PM game (the wiki says 5 and 6 PM).
-        {t:17.8334, kind:"call", place:"Player Island, Shallow Shoals", pos:.6, leg:"back"},
-        {t:18.6667, kind:"call", place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"back"}
+        {t:8.7834, kind:"arrive", place:"Keeper's Bight", pos:0, leg:"dock"},
+        {t:9.2834,  kind:"depart", place:"Keeper's Bight", pos:0, leg:"out"},
+        {t:11.2834, kind:"call",   place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"out"},
+        {t:12.2834, kind:"call",   place:"Player Island, Shallow Shoals", pos:.6, leg:"out"},
+        {t:15.8167, kind:"arrive", place:"Night Harbor", pos:1, leg:"dock"},
+        {t:16.2834, kind:"depart", place:"Night Harbor", pos:1, leg:"back"},
+        // timed in game on 8 Dec 2026 from the 4:17 PM Night Harbor departure:
+        // Shaded Dunes 4:46, Fallen Pass 5:17, Shallow Shoals 6:02, Player Island 6:53-7:03, Zaedin's Landing 7:51-8:03 PM
+        {t:16.7667, kind:"zone", place:"Shaded Dunes", pos:.936, leg:"back"},
+        {t:17.2834, kind:"zone", place:"Fallen Pass", pos:.858, leg:"back"},
+        {t:18.0334, kind:"zone", place:"Shallow Shoals", pos:.744, leg:"back"},
+        {t:18.8834, kind:"call", place:"Player Island, Shallow Shoals", pos:.6, leg:"back", dwell:.1667},
+        {t:19.85, kind:"call", place:"Zaedin's Landing, Shallow Shoals", pos:.4, leg:"back", dwell:.2}
       ]
     },
     {
@@ -748,9 +760,9 @@ body.tsplit .tsplitb { color: var(--gold); }
     let pos = cur.pos, status, cls = "moving", leg = cur.leg;
     const dest = leg === "out" ? route.ends[1] : route.ends[0];
     if (cur.kind === "arrive") { status = "Docked at " + cur.place; cls = "docked"; }
-    else if (cur.kind === "call" && since < Math.min(.25, gap / 2)) { status = "Stopped at " + cur.place; cls = "docked"; }
+    else if (cur.kind === "call" && since < (cur.dwell != null ? cur.dwell : Math.min(.25, gap / 2))) { status = "Stopped at " + cur.place; cls = "docked"; }
     else {
-      const dwell = cur.kind === "call" ? Math.min(.25, gap / 2) : 0; // island stops last a couple of real minutes at most
+      const dwell = cur.kind === "call" ? (cur.dwell != null ? cur.dwell : Math.min(.25, gap / 2)) : 0; // island stops last a couple of real minutes at most
       const f = Math.min(1, Math.max(0, (since - dwell) / (gap - dwell)));
       pos = cur.pos + (nxt.pos - cur.pos) * f;
       const zn = cur.kind === "zone" ? ((route.zones || []).find(z => pos >= z.from && pos < z.to) || { name: cur.place }).name : null;
@@ -1677,8 +1689,8 @@ body.tsplit .tsplitb { color: var(--gold); }
   // Every arrival and departure in the schedule (game hours; each happens 4 times a day since the 12 Nov 2026 patch)
   const EVENTS = [];
   const add = (route, place, kind, t) => [0, 6, 12, 18].forEach((off, i) => EVENTS.push({ route, place, kind, boat: (i % 2) + 1, h: (t + off) % 24 }));
-  add("Surface", "Keeper's Bight", "arrive", 7.5); add("Surface", "Keeper's Bight", "depart", 8);
-  add("Surface", "Night Harbor", "arrive", 14);    add("Surface", "Night Harbor", "depart", 15);
+  add("Surface", "Keeper's Bight", "arrive", 8.7834); add("Surface", "Keeper's Bight", "depart", 9.2834);
+  add("Surface", "Night Harbor", "arrive", 15.8167); add("Surface", "Night Harbor", "depart", 16.2834);
   add("Deep", "Underdocks", "arrive", 8);          add("Deep", "Underdocks", "depart", 9);
   add("Deep", "Ail'Vorith", "arrive", 13);         add("Deep", "Ail'Vorith", "depart", 14);
   const gameHour = () => ((Date.now() % 86400000) / 180000) % 24;
@@ -2603,6 +2615,16 @@ body.tsplit .tsplitb { color: var(--gold); }
     cmp.innerHTML = "<div>" + boat + "</div><div>" + sp + "</div>" + (fav ? "" : '<div style="font-size:14px;opacity:.8">Tip: star your port under Next departures.</div>');
   }
 
+
+  /* collapsible sections (remembered per browser) */
+  const folds = ld("mnmFolded", {});
+  [["tools", $("tools")], ["surface", $("panel-surface")], ["deep", $("panel-deep")], ["board", document.querySelector(".panel.boardp")]].forEach(([k, sec]) => {
+    const h = sec && sec.querySelector(":scope > h2"); if (!h) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "foldbtn"; b.innerHTML = "&#9662;";
+    const set = on => { sec.classList.toggle("fold", on); b.setAttribute("aria-expanded", String(!on)); b.setAttribute("aria-label", (on ? "Show " : "Hide ") + h.textContent.trim()); b.title = on ? "Show this section" : "Hide this section"; };
+    b.addEventListener("click", () => { const on = !sec.classList.contains("fold"); set(on); folds[k] = on; sv("mnmFolded", folds); });
+    h.appendChild(b); set(!!folds[k]);
+  });
   const loop = () => { const n = tickSpawns(); tickPops(Date.now()); drawCal(); tickCmp(n); };
   loop(); setInterval(loop, 1000);
 }
